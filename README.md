@@ -1,3 +1,5 @@
+> **PC·모바일 무료 배포**는 [Vercel과 Neon 연결 안내](DEPLOY_FREE.md)를 따라 저장소 루트에서 진행하세요.
+
 > **최신 플레이 버전**은 [Online](Online/) 폴더에 있습니다. [Codex 개발 및 실행 안내](CODEX_HANDOFF.md)를 먼저 확인하세요.
 
 # 새잎 원정대 · Unity 전투 프로토타입

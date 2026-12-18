@@ -1,0 +1,1 @@
+{"name":"seed-expedition","private":true,"engines":{"node":"24.x"},"scripts":{"test":"cd Online && node --test accounts.test.js combat.test.js economy.test.js growth.test.js test.js"},"dependencies":{"pg":"^8.23.1"}}

@@ -325,8 +325,19 @@ async function sync(){
  }
  poll=null
  pending=false
- timer=setTimeout(sync,!connected?Math.min(4000,500*failures):queue.length?0:page=='fight'?300:2500)
+ // Let the database sleep while menus are idle. Refresh attendance at midnight KST.
+ const midnight=86400000-(Date.now()+9*3600000)%86400000+1000
+ if(queue.length||!document.hidden)
+  timer=setTimeout(sync,queue.length?0:!connected?Math.min(60000,500*2**Math.min(7,failures)):page==='fight'?1000:midnight)
 }
+function refreshGame(){
+ if((page||failures)&&!pending&&!document.hidden){clearTimeout(timer);sync()}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&!queue.length)clearTimeout(timer)
+ else refreshGame()
+})
+window.addEventListener('online',refreshGame)
 const accountBox=document.getElementById('accountBox'),form=document.getElementById('accountForm')
 const fields=form.elements
 let authMode

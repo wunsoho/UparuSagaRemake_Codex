@@ -21,7 +21,7 @@ node server.js
 - Online/public/combat.js는 클라이언트와 서버가 함께 사용한다. 섬멸전은 기지와 마나 없이 종류별 1회, 파괴전은 마나로 반복 소환한다.
 - Online/engine.js, economy.js, accounts.js, server.js에서 진행, 성장, 합성, 소환, 로그인과 저장을 처리한다.
 - Online/public/0.png부터 7.png까지가 게임용 이미지다. 캐릭터는 기존 2.png의 화풍과 조명, 자세를 유지한다. ArtSources의 신규 96종 원화 4장은 e493, 2399, b2c2, b77a 순서로 Online/tools/companions.js에 전달해 6.png를 만든다. 이 선택 작업에는 sharp가 필요하다. 55729는 지도 원화다.
-- Vercel과 Render 설정은 포함되어 있으나 이 파일만으로 공개 서버가 배포되지는 않는다. 이전 미리보기 주소는 로컬 서버와 별개다.
+- 무료 공개 배포는 [배포 안내](DEPLOY_FREE.md)대로 저장소 루트를 Vercel에 연결한다. Online 하위의 별도 설정은 이전 Render 연동용이다.
 
 ## 다음 작업
 

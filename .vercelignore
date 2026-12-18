@@ -1,0 +1,9 @@
+**/*.sqlite*
+**/.env*
+**/.vercel/
+Assets/
+ArtSources/
+references/
+Tests/
+ProjectSettings/
+Packages/

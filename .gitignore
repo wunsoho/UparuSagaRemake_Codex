@@ -15,3 +15,4 @@ Online/.vercel/
 .env.*
 node_modules/
 *.sqlite*
+/.vercel/

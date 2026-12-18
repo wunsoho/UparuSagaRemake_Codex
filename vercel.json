@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "buildCommand": "node --check api/play.js",
+  "outputDirectory": "Online/public",
+  "rewrites": [{ "source": "/play", "destination": "/api/play" }]
+}
