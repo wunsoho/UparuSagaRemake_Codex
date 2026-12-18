@@ -1,0 +1,123 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const engine=require('./engine')
+const {tick,summon}=require('./public/combat')
+function start(){
+ const play=engine({lv:[],open:0,g:0,out:4})
+ play('deck',0,0)
+ return [play,structuredClone(play('start',0,0))]
+}
+test('irregular snapshots match client simulation even after a 2.1s gap',()=>{
+ const [play,local]=start()
+ let elapsed=0
+ for(const [delay,id] of [[0,2],[1100,1],[2100,0],[300,3],[1400,2],[800,1],[1200,0],[2000,3]]){
+  elapsed+=delay
+  for(let i=0;i<delay;i+=20)tick(local)
+  summon(local,id)
+  const authoritative=play('summon',id,elapsed)
+  for(const key of ['time','units','cd','count','mana','next','home','away','serial']){
+   assert.deepEqual(authoritative[key],local[key],key)
+  }
+ }
+})
+test('prediction never awards currency and long gaps are bounded',()=>{
+ const [play,local]=start()
+ const snapshot=play('',0,30000)
+ assert(Math.abs(snapshot.time-4)<1e-6)
+ local.away=0
+ tick(local)
+ assert(local.ended)
+ assert.equal(local.save.g,0)
+ assert.equal(local.save.open,0)
+})
+
+test('all 20 boss stages send the guard first, warn, then spawn one boss',()=>{
+ const {boss}=require('./public/data')
+ for(let stage=0;stage<78;stage++){
+  if(boss(stage)<0)continue
+  const play=engine({open:stage,lv:[],g:0,out:4})
+  play('deck',stage,0)
+  let b=structuredClone(play('start',0,0))
+  const guards=4+Math.floor(stage/26)
+  let warning,arrived
+  for(let j=0;j<1000;j++){
+   b.home=100000
+   tick(b)
+   if(b.count===guards&&!warning)warning=b.time
+   if(!b.bossSent){
+    assert(!b.units.some(u=>u.chief))
+   }else if(!arrived){
+    arrived=b.time
+    assert.equal(b.count,guards+1)
+    assert.equal(b.units.find(u=>u.chief).i,boss(stage))
+   }
+  }
+  assert(Math.abs(arrived-warning-3)<.03)
+  assert.equal(b.units.filter(u=>u.chief).length,1)
+ }
+})
+test('destruction stage protects the tower up to boss defeat',()=>{
+ const play=engine({open:4,lv:[],g:0,out:4})
+ play('deck',4,0)
+ const b=structuredClone(play('start',0,0))
+ summon(b,0)
+ const unit=b.units[0]
+ unit.x=1148
+ tick(b)
+ assert.equal(b.away,600)
+ b.bossSent=true
+ b.units.push({...unit,chief:true,d:-1,h:1})
+ unit.wait=0
+ assert(tick(b))
+ assert.equal(b.away,600)
+ unit.wait=0
+ tick(b)
+ assert(b.away<600)
+})
+test('one summon per type survives death and restore only in elimination',()=>{
+ for(const stage of [0,1]){
+  const play=engine({open:1,lv:[],g:0})
+  play('deck',stage,0)
+  play('start',0,0)
+  const b=play('summon',0,0)
+  b.units[0].h=0
+  const state=structuredClone(play('',0,2500))
+  const restored=engine(state.save,state)
+  const next=restored('summon',0,0)
+  assert.equal(next.units.filter(u=>u.d>0).length,stage===1?0:1)
+  assert.equal(restored('summon',1,0).units.some(u=>u.d>0&&u.i===1),true)
+  restored('deck',stage,0)
+  restored('start',0,0)
+  assert.equal(restored('summon',0,0).units.length,1)
+ }
+})
+test('movement spread and ranged attack boundary',()=>{
+ const {speed,leftBase,rightBase,laneLength,range}=require('./public/data')
+ assert.equal(speed.length,200)
+ assert.equal(Math.max(...speed),104)
+ assert.equal(Math.min(...speed),84)
+ assert.equal(laneLength,1080)
+ const [,b]=start()
+ b.next=100
+ summon(b,1)
+ assert.equal(b.units[0].x,leftBase)
+ for(let j=0;j<500 && b.away===600;j++)tick(b)
+ assert(b.away<600)
+ assert.equal(rightBase-b.units[0].x,range[1])
+})
+test('elimination has no bases or mana and reserves keep the battle alive',()=>{
+ const deck=[23,24,25,26,27,28,29,100]
+ const play=engine({lv:[],g:0,open:30,owned:deck,deck})
+ play('deck',1,0)
+ let b=play('start',0,0)
+ for(let t=4000;t<=24000;t+=4000)b=play('',0,t)
+ assert.equal(b.page,'fight')
+ assert.deepEqual([b.home,b.away,b.mana],[null,null,null])
+ for(const i of deck)b=play('summon',i,24000)
+ assert.equal(b.units.filter(u=>u.d>0).length,8)
+ assert.equal(b.mana,null)
+ for(const u of b.units)if(u.d>0)u.h=0
+ b=play('',0,24020)
+ assert.equal(b.page,'result')
+ assert.equal(b.win,false)
+})

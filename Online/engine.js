@@ -1,0 +1,102 @@
+const combat=require('./public/combat')
+const {kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
+const economy=require('./economy')
+module.exports=function(save,state={}){
+save.owned??=[0,1,2,3,4]
+save.deck??=save.owned.filter(i=>i!==save.out).slice(0,4)
+save.tickets??=1
+save.claimed??=[]
+while(save.lv.length<names.length)save.lv.push(0)
+let {page='title',stage=0,units=[],mana,cd,time,next,count,home,away,win,acc=0,region=0,bonus='',notice=''}=state
+economy.init(save)
+if(!save.deck.includes(save.leader))save.leader=save.deck[0]
+let payout=state.payout
+if(cd)while(cd.length<names.length)cd.push(0)
+// Negative cooldown marks a spent card for this encounter, including after death.
+if(stage%2&&cd&&['fight','pause'].includes(page)){
+ home=away=mana=null
+ for(const u of units)if(u.d>0)cd[u.i]=-1
+}
+// Older saves spawned the boss as the very first enemy.
+let bossSent=state.bossSent??(boss(stage)>=0&&count>0)
+function start(){bossSent=false;units=[];bonus=notice="";mana=stage%2?null:20;cd=cost.map(()=>0);time=count=acc=0;next=1;home=away=stage%2?null:600;page='fight'}
+let serial=state.serial||0
+for(const u of units)serial=Math.max(serial,u.uid??(u.uid=serial+1))
+function snapshot(){
+ return {save,stage,units,time,mana,cd,next,count,home,away,serial,bossSent}
+}
+function summon(i){
+ const b=snapshot()
+ if(page==='fight'&&combat.summon(b,i)){mana=b.mana;serial=b.serial}
+}
+function advance(){
+ const b=snapshot()
+ while(acc>=20&&page==='fight'){
+  const defeated=combat.tick(b)
+  acc-=20
+  if(defeated&&!save.claimed.includes(stage)){
+   const id=boss(stage)
+   save.claimed.push(stage)
+   economy.grant(save,id)
+   save.tickets++
+   bonus=names[id]+' 격파 · 소환권 +1'
+  }
+  if(b.ended){
+   win=b.won
+   page='result'
+   payout=economy.finish(save,stage,win,economy.calendar())
+  }
+ }
+ ;({time,mana,next,count,home,away,serial,bossSent}=b)
+}
+let last=null
+return function(action='',v,now=performance.now()){
+ if(page==='fight'){
+   acc+=Math.max(0,Math.min(4000,now-(last??0)))
+   advance()
+ }
+ last=now
+ const valid=Number.isInteger(v)&&v>=0
+ if(action==="deck")notice=""
+ if(action==='title')page='title'
+ if(action==='map')page='map'
+ if(action==='area'&&valid&&v<6){region=v;page='area'}
+ if(action==='deck'&&valid&&v<78&&v<=save.open){stage=v;region=Math.floor(v/13);page='deck'}
+ const clock=economy.calendar()
+ if(page==='map'||page==='title'){
+  clock.gifts=economy.attendance
+  if(action==='checkin')economy.checkIn(save,clock)
+ }
+ if((page==='deck'||page==='map')&&action?.startsWith('fuse-'))economy.fuse(save,action,v)
+ if((page==='deck'||page==='map')&&economy.offers.has(action)){
+  economy.buy(save,action,v,clock)
+ }
+ if(page==='deck'&&valid&&v<names.length&&save.owned.includes(v)){
+  if(action==='leader'&&save.deck.includes(v))save.leader=v
+  if(/^feed[012]$/.test(action))economy.feed(save,v,Number(action[4]))
+  if(/^slot[0-7]$/.test(action)&&Number(action[4])<capacity(save)){
+   const to=Number(action[4]),from=save.deck.indexOf(v)
+   if(to>=save.deck.length){
+    if(from<0)save.deck.push(v)
+   }else{
+    if(from>=0)save.deck[from]=save.deck[to]
+    save.deck[to]=v
+    if(!save.deck.includes(save.leader))save.leader=v
+   }
+  }
+  if(action==='fragment'&&save.fragments[v]>0&&save.lv[v]<29){
+   save.fragments[v]--;if(++save.lv[v]===29)save.xp[v]=0
+  }
+  if(action==='evolve'&&save.fragments[v]>=2&&!save.evolved[v]){
+   save.fragments[v]-=2;save.evolved[v]=true
+  }
+  let price=60+40*save.lv[v]
+  if(action==='upgrade'&&save.lv[v]<29&&save.g>=price){save.g-=price;if(++save.lv[v]===29)save.xp[v]=0}
+ }
+ if(action==='start'&&['deck','result'].includes(page))start()
+ if(action==='summon'&&valid&&v<names.length)summon(v)
+ if(action==='pause'&&page==='fight')page='pause'
+ if(action==='resume'&&page==='pause')page='fight'
+ return {serial,bossSent,save,clock,payout,next,acc,bonus,notice,page,stage,region,units,mana,cd,time,count,home,away,win}
+}
+}

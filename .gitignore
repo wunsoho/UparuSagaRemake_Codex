@@ -1,0 +1,17 @@
+/Library/
+/Logs/
+/Temp/
+/UserSettings/
+/Obj/
+/Builds/
+Tests/bin/
+Tests/obj/
+*.sln
+/*.csproj
+Online/players.sqlite*
+Online/.vercel/
+
+.env
+.env.*
+node_modules/
+*.sqlite*

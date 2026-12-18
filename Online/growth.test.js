@@ -1,0 +1,122 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const engine=require('./engine')
+const {init,finish}=require('./economy')
+const {boss,capacity,stats,accountLevel}=require('./public/data')
+test('old progress, locked slots, leader swaps and all eight slots',()=>{
+ const s={open:3,g:0,lv:[9],owned:[0,1,2,3,4,5,6,7]}
+ const play=engine(s)
+ play('deck',0)
+ play('slot4',4)
+ assert.equal(s.deck.length,4)
+ assert.equal(s.lv[0],9)
+ for(const [level,slots] of [[2,5],[4,6],[6,7],[8,8]]){
+  while(accountLevel(s)<level)finish(s,0,true,{})
+  assert.equal(capacity(s),slots)
+  play('slot'+(slots-1),slots-1)
+ }
+ play('leader',7)
+ play('slot0',7)
+ assert.equal(s.leader,7)
+ assert.equal(new Set(s.deck).size,8)
+ assert.equal(s.deck[0],7)
+})
+test('five possible prizes, XP overflow, level cap, failed battle and reload',()=>{
+ const s={open:0,g:0,lv:[]}
+ init(s)
+ for(let j=0;j<5;j++)finish(s,0,false,{},()=>j)
+ assert.deepEqual(s.food,[1,1,1])
+ assert.equal(s.g,105)
+ const play=engine(s)
+ play('deck',0,0)
+ play('feed2',0,0)
+ assert.equal(s.lv[0],5)
+ assert.equal(s.xp[0],100)
+ assert(stats(0,5).health>stats(0,4).health)
+ assert(stats(0,5).attack>stats(0,4).attack)
+ s.food[2]=30
+ for(let j=0;j<25;j++)play('feed2',0,0)
+ assert.equal(s.lv[0],29)
+ const left=s.food[2]
+ play('feed2',0,0)
+ assert.equal(s.food[2],left)
+ play('start',0,0)
+ let result
+ for(let t=1000;t<=120000;t+=1000){
+  result=play('',0,t)
+  if(result.page==='result')break
+ }
+ assert.equal(result.page,'result')
+ assert.equal(result.win,false)
+ assert.equal(s.accountXP,30)
+ const copy=structuredClone(result)
+ const restored=engine(copy.save,copy)
+ assert.deepEqual(restored('',0,0).payout,result.payout)
+ assert.deepEqual(copy.save,s)
+})
+test('six distinct world bosses and no double spawn at 5-13',()=>{
+ const ids=Array.from({length:6},(_,i)=>boss(i*13+12))
+ assert.equal(new Set(ids).size,6)
+ assert(ids.every(id=>id>=0))
+ assert.equal(boss(64),27)
+})
+test('roulette draws with replacement and pays only the selected slot',()=>{
+ const s={open:0,g:0}
+ init(s)
+ const rolls=[4,4,1,4,0,2]
+ const result=finish(s,13,false,{},()=>rolls.shift())
+ assert.deepEqual(result.prizes,[{food:2},{food:2},{gold:60},{food:2},{food:0}])
+ assert.equal(result.pick,2)
+ assert.equal(s.g,60)
+ assert.deepEqual(s.food,[0,0,0])
+ const same=finish(s,0,true,{},()=>4)
+ assert.deepEqual(same.prizes,Array(5).fill({food:2}))
+ assert.deepEqual(s.food,[0,0,1])
+ assert.equal(s.g,60+same.gold)
+})
+test('104-unit save expands without changing owned IDs, levels or deck',()=>{
+ const s={open:30,g:50,lv:Array(104).fill(7),owned:[0,2,3,103],deck:[103,2,0,3],leader:103}
+ const play=engine(s)
+ assert.equal(s.lv.length,200)
+ assert.deepEqual(s.lv.slice(0,104),Array(104).fill(7))
+ assert(s.lv.slice(104).every(n=>n===0))
+ assert.deepEqual(s.deck,[103,2,0,3])
+ assert.equal(s.leader,103)
+ play('deck',1,0)
+ play('start',0,0)
+ assert.equal(play('summon',103,0).units[0].i,103)
+})
+test('all 96 additional IDs can be obtained using normal draws',()=>{
+ const {rank,names}=require('./public/data')
+ const {buy}=require('./economy')
+ const s={open:0,g:48000,owned:[]}
+ init(s)
+ for(let i=104;i<200;i++){
+  const r=rank(i)
+  const index=names.slice(0,i).filter((_,j)=>rank(j)===r).length
+  const rolls=[[0,40,65,80,90,99][r],index]
+  assert(buy(s,'normal',s.purchase,{},()=>rolls.shift()))
+  assert.equal(s.lastDraw[0].i,i)
+ }
+})
+test('fusion validates selected fragments and awards exactly one next star',()=>{
+ const {fuse}=require('./economy'),{names,rank}=require('./public/data')
+ for(let r=0;r<=5;r++){
+  const [a,b]=names.map((_,i)=>i).filter(i=>rank(i)===r)
+  const s={open:0,g:0,owned:[a,b],fragments:{[a]:6,[b]:4}}
+  init(s)
+  const recipe='fuse'+('-'+a).repeat(6)+('-'+b).repeat(4)
+  const before=structuredClone(s)
+  for(const action of ['fuse'+('-'+a).repeat(10),recipe+'-0',recipe.slice(0,recipe.lastIndexOf('-'))+'-'+(r?0:10)]){
+   assert.equal(fuse(s,action,0),false)
+   assert.deepEqual(s,before)
+  }
+  assert.equal(fuse(s,recipe,0),r<5)
+  if(r===5){assert.deepEqual(s,before);continue}
+  assert.equal(rank(s.lastDraw[0].i),r+1)
+  assert.equal(s.owned.length,3)
+  assert.equal(s.fragments[a]+s.fragments[b],0)
+  s.fragments[a]=6;s.fragments[b]=4
+  assert.equal(fuse(s,recipe,0),false)
+ }
+})

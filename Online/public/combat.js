@@ -1,0 +1,125 @@
+// Shared 20 ms simulation. Only the server owns rewards and persisted state.
+function createCombat({leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
+const advanceGuard=[0,1,2,4,1,0]
+function guardCount(stage){return 4+Math.floor(stage/26)}
+function spawn(b,i,d,chief=false){
+ const {save,stage,units}=b
+ const level=d>0?save.lv[i]+(save.evolved[i]?3:0):Math.floor(stage/11)
+ const {health,attack}=stats(i,level)
+ const aura=d>0?save.leader%3:-1
+ const final=chief&&finalStage(stage)
+ const wave=d<0&&stage%2&&!chief
+ const max=Math.floor(health*(wave?.65:1)*(final?1.8:chief?1.2:aura===1?1.2:1))
+ const p=Math.floor(attack*(wave?.6:1)*(final?.42:chief?.32:aura===0?1.15:1))
+ units.push({uid:++b.serial,chief,i,d,x:d>0?leftBase:rightBase,h:max,max,p,wait:0,hit:0,row:units.length%3})
+ if(chief)units[units.length-1].arrived=b.time
+}
+function summon(b,i){
+ const {save,cd}=b
+ if(!Number.isInteger(i)||!save.deck.includes(i)||cd[i]!==0)return false
+ if(b.stage%2)cd[i]=-1
+ else{
+  if(b.mana<cost[i])return false
+  b.mana-=cost[i]
+  cd[i]=1.6
+ }
+ spawn(b,i,1)
+ return true
+}
+function tick(b){
+ const {stage,units,save,cd}=b
+ let {time,mana,next,count,home,away}=b
+ const elimination=stage%2===1
+ time+=.02
+ if(!elimination)mana=Math.min(50,mana+.065*(save.leader%3===2?1.15:1))
+ for(const i of save.deck)if(cd[i]>0)cd[i]=Math.max(0,cd[i]-.02)
+ const bossId=boss(stage)
+ if(time>=next&&(stage%2===0||count<total(stage))){
+  let delay=4.3-stage*.012
+  if(bossId>=0&&!b.bossSent){
+   const guards=guardCount(stage)
+   if(count<guards){
+    spawn(b,advanceGuard[count],-1)
+    delay=count+1===guards?3:2.6
+   }else{
+    spawn(b,bossId,-1,true)
+    b.bossSent=true
+   }
+  }else{
+   spawn(b,[0,1,0,2,4,1,0,4,2,1][(count+Math.floor(stage/13))%10],-1)
+  }
+  count++
+  next=time+delay
+ }
+ const shield=bossId>=0&&(!b.bossSent||units.some(u=>u.chief))
+ for(let u of units){
+ if(u.h<=0)continue
+ let {i,d,x}=u,end=d>0?rightBase:leftBase,dist=elimination?Infinity:Math.abs(end-x),enemy,friend
+ const k=kind(i)
+ if(u.dot>0){u.dot--;if(u.dot%25===0)u.h-=u.tick;if(u.h<=0)continue}
+ if(u.stun>0){u.stun--;continue}
+ const dt=u.slow>0?.01:.02
+ if(u.slow>0)u.slow--
+ u.wait-=dt;u.hit-=.02
+ const healer=support(i)&&k!=="aegis"
+ for(let v of units){if(v.h<=0||(!healer&&v.d===d))continue
+ let gap=Math.abs(x-v.x)
+ if(v.d!=d&&gap<=dist){enemy=v;dist=gap}
+ if(healer&&v.d==d&&v!=u&&gap<=range[i]&&v.h<v.max&&(!friend||friend.h>v.h))friend=v}
+ if(elimination&&!enemy&&!friend){
+  u.x+=d*Math.min(Math.abs(end-x),speed[i]*dt)
+  continue
+ }
+ if(!friend&&dist>range[i])u.x+=d*Math.min(dist-range[i],speed[i]*dt)
+ else if(u.wait<=0){u.wait=elimination&&d>0&&save.leader%3===2?1/1.15:1;u.aim=(friend||enemy)?.x??end;u.heal=!!friend
+ const r=rank(i),strength=multiplier(r)
+ if(friend){
+  const targets=k==='chorus'?units.filter(v=>v.d===d&&v.h>0&&Math.abs(v.x-x)<=range[i]):[friend]
+  for(const v of targets)v.h=Math.min(v.max,v.h+Math.floor(u.p*strength*(k==='chorus'?.6:1)))
+ }else if(enemy){
+  u.strikes=(u.strikes||0)+1
+  const nearby=()=>units.filter(v=>v!==enemy&&v.d!==d&&v.h>0&&Math.abs(v.x-enemy.x)<175)
+  const guarded=kind(enemy.i)==='guard'||units.some(v=>v.h>0&&v.d!==d&&kind(v.i)==='aegis')
+  const hit=(v,f)=>{const dmg=Math.ceil(u.p*f*(guarded?.7:1));v.h-=dmg;v.hit=.14;return dmg}
+  const critical=k==='dash'&&u.strikes===1||k==='hunt'&&enemy.h<=enemy.max/2
+  const dealt=hit(enemy,critical?2:1)
+  if(kind(enemy.i)==='thorn')u.h-=Math.ceil(dealt*.35)
+  switch(k){
+   case 'double':hit(enemy,.45);break
+   case 'fire':case 'poison':
+    enemy.dotType=k;enemy.dot=k==='fire'?100:150;enemy.tick=Math.ceil(u.p*(k==='fire'?.26:.17));break
+   case 'ice':enemy.slow=50;break
+   case 'stun':if(u.strikes%3===0)enemy.stun=40;break
+   case 'drain':if(u.h>0)u.h=Math.min(u.max,u.h+Math.floor(u.p*.4));break
+   case 'wave':enemy.x=Math.max(leftBase,Math.min(rightBase,enemy.x+32*d));break
+   case 'bolt':nearby().slice(0,2).forEach(v=>hit(v,.85));break
+   case 'blast':nearby().forEach(v=>hit(v,.65));break
+   case 'pierce':nearby().filter(v=>(v.x-enemy.x)*d>=0).forEach(v=>hit(v,.75));break
+  }
+ }
+ else if(d<0)home=Math.max(0,home-u.p)
+ else if(stage%2==0&&!shield)away=Math.max(0,away-u.p)}
+ }
+
+ b.time=time;b.mana=mana;b.next=next;b.count=count;b.home=home;b.away=away
+ let alive=0,defeated=false,enemies=0,chief=false
+ for(const u of units){
+  if(u.h<=0){if(u.chief)defeated=true;continue}
+  units[alive++]=u
+  if(u.d<0)enemies++
+  if(u.chief)chief=true
+ }
+ units.length=alive
+ if(elimination){
+  const exhausted=alive===enemies&&save.deck.every(i=>cd[i]===-1)
+  b.won=count===total(stage)&&enemies===0
+  b.ended=b.won||exhausted
+ }else{
+  b.won=home>0&&!away&&!chief&&(bossId<0||b.bossSent)
+  b.ended=!home||b.won
+ }
+ return defeated
+}
+return {tick,summon,guardCount}
+}
+if(typeof module!=='undefined')module.exports=createCombat(require('./data'))
