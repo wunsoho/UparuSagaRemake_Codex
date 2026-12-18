@@ -12,15 +12,28 @@ body{
  --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
  --w:calc(100vw - var(--left) - var(--right));
- --h:calc(100vh - var(--top) - var(--bottom));
- position:fixed;margin:0;left:var(--left);top:var(--top);width:var(--w);height:var(--h);
- overflow:hidden;background:radial-gradient(ellipse,#264957,#101e32)
+ --screen:100vh;
+ position:fixed;inset:0;margin:0;height:var(--screen);overflow:hidden
 }
-@supports(height:100dvh){body{--h:calc(100dvh - var(--top) - var(--bottom))}}
+#safe{
+ --h:calc(var(--screen) - var(--top) - var(--bottom));
+ position:fixed;margin:0;left:var(--left);top:var(--top);width:var(--w);height:var(--h);
+
+}
+@supports(height:100dvh){body{--screen:100dvh}}
+#vista{position:absolute;left:50%;top:50%;width:100vw;height:var(--screen);
+ transform:translate(-50%,-50%) scale(1.05);filter:blur(8px) brightness(.58);pointer-events:none}
+body.welcome #vista{filter:none;transform:translate(-50%,-50%)}
+@media (min-aspect-ratio:16/10){
+ body.welcome #safe{--top:max(0px,calc(env(safe-area-inset-top,0px) - var(--screen) * .05));
+ --bottom:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--screen) * .10))}
+}
 main{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
  container-type:inline-size;width:min(var(--w),var(--h) * 16 / 9);aspect-ratio:16/9}
 main>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 @media (pointer:coarse) and (max-aspect-ratio:3/4){
+ #vista{width:var(--screen);height:100vw;transform:translate(-50%,-50%) rotate(90deg) scale(1.05)}
+ body.welcome #vista{transform:translate(-50%,-50%) rotate(90deg)}
  main{width:min(var(--h),var(--w) * 16 / 9);transform:translate(-50%,-50%) rotate(90deg)}
  body #ghost{transform:translate(-50%,-55%) rotate(90deg)}
 }
@@ -64,8 +77,8 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 #grid button small{white-space:nowrap;font-size:1.12cqw}
 #grid button canvas{width:6cqw;height:6cqw;flex-shrink:0}
 </style>
-<main><canvas width="1280" height="720"></canvas>
-<section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 역할 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main>
+<canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><main><canvas width="1280" height="720"></canvas>
+<section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 역할 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main></div>
 <dialog id="accountBox"><form id="accountForm" method="dialog">
 <h2 id="accountTitle"></h2>
 <small id="accountHint"></small>
@@ -80,7 +93,7 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 </form></dialog>
 <script src="/data.js"></script><script src="/combat.js"></script><script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn)
-const canvas=document.querySelector('canvas');let c=canvas.getContext('2d');const images=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png'].map(src=>{let a=new Image;a.src=src;return a})
+const canvas=document.querySelector('main>canvas');let c=canvas.getContext('2d');const images=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png'].map(src=>{let a=new Image;a.src=src;return a})
 let detail=-1,catalog=false,failures=0,timer,pending=false
 let username='',session='',token='',slotIndex=0,bonus,notice
 try{session=localStorage.leafSession||'';token=localStorage.leafKey||''}catch{}
@@ -1038,12 +1051,26 @@ canvas.addEventListener('wheel',e=>{
  route.v=0
 },{passive:false})
 
+// Redraw the edge-to-edge scenery only when the world or screen changes.
+const vistaCtx=document.getElementById('vista').getContext('2d')
+let vistaKey=''
+function updateVista(){
+ const welcome=page==='title'
+ const i=welcome||page==='map'?0:region
+ const key=i+':'+welcome
+ if(key===vistaKey)return
+ vistaKey=key
+ document.body.classList.toggle('welcome',welcome)
+ vistaCtx.drawImage(images[1],i%2*512+2,Math.floor(i/2)*512+2,508,508,0,-55,1280,775)
+}
 function draw(){
  buttons=[];if(!connected){box(0,0,1280,720);txt('원정 서버에 연결 중입니다…',640,360);return}
+ updateVista()
  if(page==='area'){roadView();return}
  if(route.drag)cancelRoad()
  if(page==='map'||page==='deck')route.region=-1
- if(!['fight','pause','result'].includes(page))scene(['title','map'].includes(page)?0:region,0,-55,1280,page=='title'?775:720)
+ if(page==='title')c.clearRect(0,0,1280,720)
+ else if(!['fight','pause','result'].includes(page))scene(page==='map'?0:region,0,-55,1280,720)
  if(!['title','fight','pause','result'].includes(page))box(0,665,1280,55,ink,0)
  if(page=='title'){
  box(340,43,600,200,'#102f36e8',48);txt('✦   숲을 지키는 작은 친구들   ✦',640,82,26,gold)
