@@ -5,6 +5,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="새잎 원정대">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>새잎 원정대</title>
 <style>
 html{background:#162843;overflow:hidden;-webkit-text-size-adjust:100%}
@@ -31,11 +32,17 @@ body.welcome #vista{filter:none;transform:translate(-50%,-50%)}
 main{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
  container-type:inline-size;width:min(var(--w),var(--h) * 16 / 9);aspect-ratio:16/9}
 main>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
-@media (pointer:coarse) and (max-aspect-ratio:3/4){
- #vista{width:var(--screen);height:100vw;transform:translate(-50%,-50%) rotate(90deg) scale(1.05)}
- body.welcome #vista{transform:translate(-50%,-50%) rotate(90deg)}
- main{width:min(var(--h),var(--w) * 16 / 9);transform:translate(-50%,-50%) rotate(90deg)}
- body #ghost{transform:translate(-50%,-55%) rotate(90deg)}
+#turn{display:none}
+@media (any-pointer:coarse) and (orientation:portrait){
+ #safe,#ghost{visibility:hidden}
+ body #vista{filter:blur(9px) brightness(.42);transform:translate(-50%,-50%) scale(1.12)}
+ #turn{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;
+  text-align:center;color:#fff6d5;font:16px/1.6 system-ui;padding:24px;overflow:auto;
+  background:linear-gradient(#08192755,#081927bb)}
+ #turn strong{font-size:clamp(20px,6vw,30px)}
+ #turn p{margin:10px 0;color:#edfafa;font-size:14px}
+ #turn svg{width:84px;color:#ffdf91;margin-bottom:20px}
+ #turn button{margin-top:16px;padding:12px 26px;border-radius:30px;background:#ffedbd;color:#173d39;font-weight:800}
 }
 #roster{position:absolute;inset:33% 2.4% 19.5%;background:#132642f7;border-radius:1.3cqw;padding:.8cqw;color:white;font:700 1.55cqw system-ui;display:flex;flex-direction:column;gap:.8cqw}
 #roster[hidden]{display:none}#roster.all{top:15%;bottom:2%}
@@ -79,6 +86,13 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 </style>
 <canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><main><canvas width="1280" height="720"></canvas>
 <section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 역할 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main></div>
+<aside id="turn">
+<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<rect x="9" y="33" width="62" height="35" rx="7"/><path d="M63 47v7M20 24Q36 2 57 21M57 9v12H45"/></svg>
+<strong>휴대폰을 가로로 돌려 주세요</strong>
+<p>화면이 돌아가지 않으면<br>세로 방향 잠금을 해제해 주세요.</p>
+<button id="enterWide" hidden>가로 전체 화면으로 시작</button>
+</aside>
 <dialog id="accountBox"><form id="accountForm" method="dialog">
 <h2 id="accountTitle"></h2>
 <small id="accountHint"></small>
@@ -345,6 +359,7 @@ async function sync(){
  if(!['title','map'].includes(page))attendanceOpen=false
  if(!['map','deck'].includes(page))shop=false
  failures=0;connected=true
+ if(portrait.matches&&page==="fight"&&a!=="pause"&&!queue.some(([key])=>key==="pause"))send("pause")
    }catch(err){
    if(err.name!=='AbortError'){
     buying=false;failures++
@@ -1010,7 +1025,7 @@ function roadView(){
 function gamePoint(e){
  const r=canvas.getBoundingClientRect()
  const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height
- return r.height>r.width?{x:v*1280,y:(1-u)*720}:{x:u*1280,y:v*720}
+ return {x:u*1280,y:v*720}
 }
 function startRoadDrag(e){
  if(page!=='area'||!connected||!e.isPrimary||e.button!==0)return false
@@ -1436,8 +1451,36 @@ window.addEventListener('pointerup',e=>{
   if(save.deck[to]!==id)send('slot'+to,id)
  }
 })
+const portrait=matchMedia('(any-pointer:coarse) and (orientation:portrait)')
+const wideButton=document.getElementById('enterWide')
+async function lockWide(){
+ try{await screen.orientation?.lock?.('landscape')}catch{}
+}
+async function enterWide(){
+ try{
+  if(document.fullscreenEnabled&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)
+   await document.documentElement.requestFullscreen({navigationUI:'hide'})
+ }catch{}
+ await lockWide()
+ wideButton.hidden=true
+}
+if(matchMedia('(any-pointer:coarse)').matches){
+ lockWide()
+ wideButton.hidden=!(document.fullscreenEnabled&&screen.orientation?.lock)
+ wideButton.onclick=enterWide
+ canvas.addEventListener('click',enterWide,{once:true})
+}
+function onTurn(){
+ if(!portrait.matches)return
+ accountBox.close()
+ cancelDrag()
+ cancelRoad()
+ if(connected&&page==='fight')send('pause')
+}
+portrait.addEventListener('change',onTurn)
 let lastPaint=0
 function frame(now=0){
+ if(portrait.matches){if(connected)updateVista();requestAnimationFrame(frame);return}
  if(page!=='fight'&&!drag&&!route.drag&&!route.v&&now-lastPaint<32){requestAnimationFrame(frame);return}
  lastPaint=now
  if(connected&&page==='fight')simulate(performance.now())
