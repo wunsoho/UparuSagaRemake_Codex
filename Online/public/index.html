@@ -1,4 +1,4 @@
-<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest">
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon-192.png">
 <meta name="theme-color" content="#162843">
@@ -6,7 +6,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="새잎 원정대">
 <title>새잎 원정대</title>
-<style>body{margin:0;background:#162843;display:grid;place-items:center;height:100dvh}main{position:relative;container-type:inline-size;width:min(100vw,177.77778dvh)}main>canvas{display:block;width:min(100vw,177.77778dvh);touch-action:none;cursor:pointer}
+<style>
+html{background:#162843;overflow:hidden;-webkit-text-size-adjust:100%}
+body{
+ --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
+ --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
+ --w:calc(100vw - var(--left) - var(--right));
+ --h:calc(100vh - var(--top) - var(--bottom));
+ position:fixed;margin:0;left:var(--left);top:var(--top);width:var(--w);height:var(--h);
+ overflow:hidden;background:radial-gradient(ellipse,#264957,#101e32)
+}
+@supports(height:100dvh){body{--h:calc(100dvh - var(--top) - var(--bottom))}}
+main{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ container-type:inline-size;width:min(var(--w),var(--h) * 16 / 9);aspect-ratio:16/9}
+main>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+@media (pointer:coarse) and (max-aspect-ratio:3/4){
+ main{width:min(var(--h),var(--w) * 16 / 9);transform:translate(-50%,-50%) rotate(90deg)}
+ body #ghost{transform:translate(-50%,-55%) rotate(90deg)}
+}
 #roster{position:absolute;inset:33% 2.4% 19.5%;background:#132642f7;border-radius:1.3cqw;padding:.8cqw;color:white;font:700 1.55cqw system-ui;display:flex;flex-direction:column;gap:.8cqw}
 #roster[hidden]{display:none}#roster.all{top:15%;bottom:2%}
 nav{display:flex;gap:.5cqw;align-items:center}
@@ -25,10 +42,8 @@ output{margin-left:auto;padding-right:1cqw;color:#ffdf86}
 #grid button{user-select:none;-webkit-touch-callout:none}
 #grid button.draggable canvas{touch-action:none;cursor:grab}
 #ghost{position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-55%);filter:drop-shadow(0 4px 4px #10234299)}
-@media (orientation:portrait) and (pointer:coarse){
- body::after{content:'휴대폰을 가로로 돌리면 크게 플레이할 수 있어요';position:fixed;bottom:12vh;color:white;font:15px system-ui;pointer-events:none}
-}
-dialog{color:white;background:#172c4c;border:2px solid #72dac6;border-radius:22px;padding:22px;width:min(380px,80vw);max-height:80dvh;font:16px system-ui}
+@media (pointer:coarse){#roster input{font-size:max(16px,1.55cqw)}}
+dialog{color:white;background:#172c4c;border:2px solid #72dac6;border-radius:22px;padding:22px;box-sizing:border-box;width:min(424px,90vw,var(--w));max-height:min(90dvh,var(--h));overflow:auto;font:16px system-ui}
 dialog::backdrop{background:#081225c9}
 dialog h2{margin:0;color:#ffdf86}
 dialog input,dialog button{box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:10px;margin-top:8px}
@@ -440,9 +455,7 @@ function sparkle(x,y,r,color){
 }
 const pointer={x:-1,y:-1,down:false}
 function track(e){
- const r=canvas.getBoundingClientRect()
- pointer.x=(e.clientX-r.left)*1280/r.width
- pointer.y=(e.clientY-r.top)*720/r.height
+ Object.assign(pointer,gamePoint(e))
 }
 canvas.addEventListener('pointermove',track)
 canvas.addEventListener('pointerdown',e=>{track(e);pointer.down=true})
@@ -528,7 +541,7 @@ function btn(t,x,y,w,f,col=teal,enabled=true){
  c.restore()
  if(f)click(x,hero?y-9:y,w,hero?82:64,f)
 }
-const tapCanvas=e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*1280/r.width,y=(e.clientY-r.top)*720/r.height,b=buttons.find(a=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h);if(b)b.f()}
+const tapCanvas=e=>{const {x,y}=gamePoint(e),b=buttons.find(a=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h);if(b)b.f()}
 function bar(x,y,w,v,color){box(x,y,w,16,ink,8);if(v>0)box(x+3,y+3,(w-6)*v,10,color,5)}
 const sprites=new Map()
 function sprite(u,size){
@@ -981,13 +994,14 @@ function roadView(){
   click(x-27,643,54,47,()=>goToStop(j))
  }
 }
-function roadPoint(e){
+function gamePoint(e){
  const r=canvas.getBoundingClientRect()
- return {x:(e.clientX-r.left)*1280/r.width,y:(e.clientY-r.top)*720/r.height}
+ const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height
+ return r.height>r.width?{x:v*1280,y:(1-u)*720}:{x:u*1280,y:v*720}
 }
 function startRoadDrag(e){
  if(page!=='area'||!connected||!e.isPrimary||e.button!==0)return false
- const {x,y}=roadPoint(e)
+ const {x,y}=gamePoint(e)
  route.v=0
  if(y<106||y>598)return false
  canvas.setPointerCapture(e.pointerId)
@@ -997,7 +1011,7 @@ function startRoadDrag(e){
 canvas.addEventListener('pointermove',e=>{
  const d=route.drag
  if(!d||e.pointerId!==d.id)return
- const {x,y}=roadPoint(e)
+ const {x,y}=gamePoint(e)
  if(Math.hypot(x-d.x,y-d.y)>8)d.moved=true
  if(!d.moved)return
  route.x=clampRoute(d.base+d.x-x)
@@ -1010,7 +1024,7 @@ canvas.addEventListener('pointerup',e=>{
  if(!d||e.pointerId!==d.id)return
  route.drag=null
  if(reduced.matches||e.timeStamp-d.time>85)route.v=0
- const {x,y}=roadPoint(e)
+ const {x,y}=gamePoint(e)
  if(page==='area'&&connected&&!d.moved&&Math.hypot(x-d.x,y-d.y)<=8)tapCanvas(e)
 })
 function cancelRoad(){route.drag=null;route.v=0}
@@ -1351,7 +1365,7 @@ function inspect(i){
 }
 let drag=null
 function slotAt(e){
- const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*1280/r.width-42,y=(e.clientY-r.top)*720/r.height
+ const {x:px,y}=gamePoint(e),x=px-42
  return x>=0&&x<124*capacity(save)&&y>=130&&y<=234?Math.floor(x/124):-1
 }
 function beginDrag(e,id,source){
