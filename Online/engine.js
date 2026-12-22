@@ -9,6 +9,7 @@ save.claimed??=[]
 while(save.lv.length<names.length)save.lv.push(0)
 let {page='title',stage=0,units=[],mana,cd,time,next,count,home,away,win,acc=0,region=0,bonus='',notice=''}=state
 economy.init(save)
+if(mana!=null)mana=Math.min(mana,combat.manaCap(save))
 if(!save.deck.includes(save.leader))save.leader=save.deck[0]
 // Refund old saves once, including players returning to a paused battle.
 if(save.evolved){

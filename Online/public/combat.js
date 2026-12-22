@@ -1,5 +1,5 @@
 // Shared 20 ms simulation. Only the server owns rewards and persisted state.
-function createCombat({affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
+function createCombat({manaCap,affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
 const advanceGuard=[0,1,2,4,1,0]
 function guardCount(stage){return 4+Math.floor(stage/26)}
 function unitStats({save,stage},i,d,chief=false){
@@ -44,7 +44,7 @@ function tick(b){
  let {time,mana,next,count,home,away}=b
  const elimination=stage%2===1
  time+=.02
- if(!elimination)mana=Math.min(50,mana+.065*(save.leader%3===2?1.15:1))
+ if(!elimination)mana=Math.min(manaCap(save),mana+.065*(save.leader%3===2?1.15:1))
  for(const i of save.deck)if(cd[i]>0)cd[i]=Math.max(0,cd[i]-.02)
  const bossId=boss(stage)
  if(time>=next&&(stage%2===0||count<total(stage))){
@@ -133,6 +133,6 @@ function tick(b){
  }
  return defeated
 }
-return {assist,tick,summon,guardCount,unitStats}
+return {manaCap,assist,tick,summon,guardCount,unitStats}
 }
 if(typeof module!=='undefined')module.exports=createCombat(require('./data'))

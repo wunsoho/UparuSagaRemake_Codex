@@ -121,3 +121,19 @@ test('elimination has no bases or mana and reserves keep the battle alive',()=>{
  assert.equal(b.page,'result')
  assert.equal(b.win,false)
 })
+test('mana follows account XP, caps at 50 and supports every starter draw',()=>{
+ const {manaCap,cost}=require('./public/data')
+ assert.equal(Math.max(...cost),30)
+ for(const [accountXP,expected] of [[0,30],[99,30],[100,31],[900,39],[1900,49],[2000,50],[3000,50]]){
+  const [,b]=start()
+  b.save.accountXP=accountXP
+  b.save.lv[0]=29
+  assert.equal(manaCap(b.save),expected)
+  b.mana=expected-.01
+  tick(b)
+  assert.equal(b.mana,expected)
+  b.mana=50
+  const restored=engine(b.save,b)('',0,0)
+  assert.equal(restored.mana,expected)
+ }
+})
