@@ -80,6 +80,21 @@ const elementIds=names.map((n,i)=>{
  if(/숲|대지|꽃|나무|풀|사슴|거북|청록|잎|연꽃|비취/.test(n)||['thorn','aegis'].includes(kind(i)))return 2
  return [2,0,3,4,2,1][i%6]
 })
+// Keep species names immutable for the movement profiles and saved IDs.
+const evolvedNames=(()=>{
+ const special={토리:'새싹',포포:'파도',바오:'홍염',삐유:'햇살',루비:'월영',불사조:'태양',흑룡:'심연',청룡:'해일',유니콘:'성광',구미호:'환영',치타:'질풍'}
+ const titles=[
+  ['홍련','적염','불꽃','열풍','화산','불빛'],
+  ['물결','산호','서리','해일','푸른','빙하'],
+  ['초록','숲빛','이슬','덩굴','새잎','새봄'],
+  ['별빛','광휘','햇살','새벽','황금','여명'],
+  ['그믐','밤빛','월영','흑야','황혼','자색']
+ ]
+ return names.map((name,i)=>{
+  const choices=titles[elementIds[i]].filter(t=>!name.startsWith(t))
+  return (special[name]||choices[i%choices.length])+' '+name
+ })
+})()
 function affinity(i,j){
  const a=elementIds[i],b=elementIds[j]
  return favored[a]===b?1.2:favored[b]===a?.9:1
@@ -117,4 +132,4 @@ for(let i=0;i<names.length;i++){
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]
-if(typeof module!=='undefined')module.exports={affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
+if(typeof module!=='undefined')module.exports={evolvedNames,affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
