@@ -87,7 +87,7 @@ output{margin-left:auto;padding-right:1cqw;color:#ffdf86}
 #grid button.draggable canvas{touch-action:none;cursor:grab}
 #ghost{position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-55%);filter:drop-shadow(0 4px 4px #10234299)}
 @media (pointer:coarse){#roster input{font-size:max(16px,1.55cqw)}}
-dialog{color:white;background:#172c4c;border:2px solid #72dac6;border-radius:22px;padding:22px;box-sizing:border-box;width:min(424px,90vw,var(--w));max-height:min(90dvh,var(--h));overflow:auto;font:16px system-ui}
+dialog{color:white;background:#172c4c;border:2px solid #72dac6;border-radius:22px;padding:22px;box-sizing:border-box;width:min(424px,90vw,var(--w));max-height:88vh;max-height:min(90dvh,calc(var(--screen) - var(--top) - var(--bottom) - 16px));overflow:auto;overscroll-behavior:contain;font:16px system-ui}
 dialog::backdrop{background:#081225c9}
 dialog h2{margin:0;color:#ffdf86}
 dialog input,dialog button{box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:10px;margin-top:8px}
@@ -121,10 +121,28 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 #tasks button:enabled{background:#ffdf93;color:#13343f}
 #tasks progress{width:100%;grid-column:1/-1;height:6px;accent-color:#48b79a}
 #tasks span{font-size:12px;font-weight:700}
+#hub{width:min(560px,94vw);padding:16px;color:#fffbef}
+#hub header,#hub .friend,#hub .line{display:flex;align-items:center;gap:9px;justify-content:space-between}
+#hub header{position:sticky;top:-16px;background:#1a324d;z-index:2;padding:8px;border-radius:14px}
+#hub h2{font-size:20px}
+#hub h3{font-size:16px;color:#ffde95}
+#hub .friend{background:#0d2239cc;border:1px solid #ffffff18;padding:10px;margin:7px 0;border-radius:16px;flex-wrap:wrap}
+#hub .friend div{flex:1;overflow-wrap:anywhere}
+#hub small{margin:5px 0;line-height:1.45}
+#hub code{color:#77f0d5;user-select:all;letter-spacing:2px}
+#hub button{background:#ffe5a2;color:#173046;font:bold 14px system-ui;padding:10px 12px}
+#hub button:disabled{background:#284561;color:#b7cbdd}
+#hub .line{margin:12px 0}
+#hub .line input,#hub select{min-width:0;flex:1;background:#f6f5e9;color:#122441;border:none;font-size:16px;padding:10px;border-radius:10px;margin:0}
+#hub .line button,#hub .friend button,#hub header button{width:auto;margin:0}
+#hub canvas{width:52px;height:52px}
+#hub .legends{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+#hub .legends button{display:grid;justify-items:center;background:#324962;color:white;font-size:12px;padding:6px}
 </style>
 <canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><header id="mobileTop"></header><main><canvas width="1280" height="720"></canvas>
 <section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 속성 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main><section id="mobilePad"></section></div>
-<dialog id="missions" aria-label="일일 미션">
+<dialog id="hub"><header><h2 id="hubTitle"></h2><button onclick="hub.close()">닫기</button></header><div id="hubContent"></div></dialog>
+<dialog id="missions"  aria-label="일일 미션">
 <h2>일일 미션</h2><small>매일 한국 시간 0시에 진행도와 보상이 초기화돼요.</small>
 <div id="tasks"></div><small id="wallet"></small>
 <form method="dialog"><button type="submit">닫기</button></form></dialog>
@@ -140,7 +158,7 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 <button type="submit" id="accountSubmit"></button>
 <footer><button type="button" id="accountSwitch"></button><button type="button" id="accountClose">닫기</button></footer>
 </form></dialog>
-<script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script>
+<script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script src="/community.js"></script><script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn)
 const canvas=document.querySelector('main>canvas');let c=canvas.getContext('2d');const images=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png'].map(src=>{let a=new Image;a.src=src;return a})
 let detail=-1,catalog=false,failures=0,timer,pending=false
@@ -245,6 +263,60 @@ function purchase(action){
  buying=true
  send(action,save.purchase)
 }
+// Draw only inside the card. Multi-draw eggs hatch in a staggered sequence.
+function hatch(x,y,col,progress,many){
+ c.save();c.translate(x,y);c.scale(many?.49:1,many?.49:1)
+ c.rotate(Math.sin(progress*26)*.12*progress)
+ const aura=c.createRadialGradient(0,0,15,0,0,177)
+ aura.addColorStop(0,col);aura.addColorStop(1,col+'00')
+ c.fillStyle=aura;c.fillRect(-180,-180,360,360)
+ c.save();c.scale(1,.27)
+ for(let j=0;j<2;j++){
+  c.beginPath();c.ellipse(0,324,126+18*j,126+18*j,0,0,Math.PI*2)
+  c.strokeStyle=j?'#fff3cd':col;c.lineWidth=5;c.stroke()
+ }
+ c.restore()
+ const shell=c.createRadialGradient(-32,-54,4,0,0,130)
+ shell.addColorStop(0,'#fff');shell.addColorStop(.38,'#fff4cf');shell.addColorStop(.75,col);shell.addColorStop(1,'#493055')
+ c.beginPath();c.moveTo(0,-115)
+ c.bezierCurveTo(79,-115,146,100,0,100)
+ c.bezierCurveTo(-146,100,-79,-115,0,-115)
+ c.fillStyle=shell;c.fill();c.lineWidth=4;c.strokeStyle='#fff8cc';c.stroke()
+ sparkle(-30,-49,17,'white');sparkle(20,28,31,'#986225');sparkle(20,28,24,'#ffea84')
+ if(progress>.38){
+  c.beginPath();c.moveTo(-71,-12)
+  const points=[[-41,9],[-25,-15],[-3,4],[23,-18],[48,5],[73,-11]]
+  for(const point of points.slice(0,Math.ceil(10*(progress-.38))))c.lineTo(...point)
+  c.strokeStyle='#513757';c.lineWidth=6;c.stroke()
+  c.strokeStyle='white';c.lineWidth=3;c.stroke()
+ }
+ for(let k=0;k<9;k++){
+  const angle=k*2.4+progress*2
+  sparkle(135*Math.cos(angle),130*Math.sin(angle),4+7*progress,k%2?col:'white')
+ }
+ c.restore()
+}
+function bossEntrance(u){
+ const age=displayTime-u.arrived
+ if(!(age>=0&&age<1.85))return
+ const last=finalStage(stage),accent=last?'#ffde7a':'#ff9181'
+ const slide=reduced.matches?0:Math.max(0,1-age/.32)**3
+ c.save();c.globalAlpha=Math.min(1,(1.85-age)*3)
+ c.translate(slide*640,0)
+ const band=c.createLinearGradient(180,0,1100,0)
+ band.addColorStop(0,'#160e2700');band.addColorStop(.26,'#340e2ef5');band.addColorStop(.74,'#250d28fc');band.addColorStop(1,'#160e2700')
+ box(180,139,920,126,band,0)
+ for(const y of [139,262])box(317,y,646,3,accent)
+ drawBossPortrait(u.i)
+ txt(last?'월드 최종 보스':'보스 출현',702,172,23,accent)
+ txt(names[u.i],702,222,44,'#fff5d7')
+ for(let k=0;k<10;k++)sparkle(329+k*69,139+(k%2)*125,5+(reduced.matches?0:4*Math.sin(age*10+k)),accent)
+ c.restore()
+}
+function drawBossPortrait(id){
+ c.save();c.translate(482,0);c.scale(-1,1);animal(id,0,263,126);c.restore()
+}
+
 function showResults(){reveal={items:save.lastDraw,start:performance.now()}}
 function summonShop(){
  buttons=[]
@@ -254,14 +326,19 @@ function summonShop(){
  btn('닫기',1110,23,130,()=>{shop=false;reveal=null},'#395682',!buying)
  if(reveal){
   const many=reveal.items.length>1
-  const elapsed=performance.now()-reveal.start
+  const elapsed=reduced.matches?5000:performance.now()-reveal.start
   txt(save.lastFusion?'합성 결과':'소환 결과',640,55,30)
   reveal.items.forEach(({i,duplicate},j)=>{
    const x=many?174+j%5*233:640,y=many?209+241*Math.floor(j/5):331
-   const t=Math.max(0,Math.min(1,(elapsed-j*95)/450)),col=colors[rank(i)]
+   const delay=many?j*93:0,incubation=many?570:830
+   const t=Math.max(0,Math.min(1,(elapsed-delay-incubation)/390)),col=colors[rank(i)]
    frameBox(x-(many?107:210),y-(many?102:214),many?214:420,many?226:460,col)
    c.save()
    c.translate(x,y)
+   if(!t){
+    hatch(0,0,col,Math.max(0,(elapsed-delay)/incubation),many)
+    c.restore();return
+   }
    c.globalAlpha=t
    const radius=many?87:192
    const glow=c.createRadialGradient(0,0,0,0,0,radius)
@@ -271,15 +348,20 @@ function summonShop(){
     const angle=a*2.4+t*1.8,dist=radius*(.5+a%4*.13)*t
     box(Math.cos(angle)*dist,Math.sin(angle)*dist,5,5,col)
    }
-   animal(i,0,many?42:100,(many?117:255)*t)
+   if(t<1){
+    c.strokeStyle=col;c.lineWidth=6*(1-t);c.beginPath();c.arc(0,0,t*radius,0,7);c.stroke()
+   }
+   animal(i,0,many?42:100,(many?117:255)*(1-(1-t)**3+.09*Math.sin(t*Math.PI)))
    txt(grades[rank(i)]+'  '+names[i],0,many?-73:-163,many?22:32,col,many?195:440)
    txt(duplicate?'조각 +1':'새 친구!',0,many?84:169,many?22:28,duplicate?'white':gold)
    c.restore()
   })
-  btn('확인',480,604,320,()=>{reveal=null;if(fusion)chooseFusion(fusion.r)})
+  if(elapsed<(many?1800:1220))btn('건너뛰기',480,604,320,()=>reveal.start-=5000)
+  else btn('확인',480,604,320,()=>{reveal=null;if(fusion)chooseFusion(fusion.r)})
   return
  }
  if(fusion){fusionView();return}
+ btn('◆ '+save.diamonds+' 교환',317,23,190,book)
  btn('조각 합성',516,23,248,()=>chooseFusion(0),teal,!buying)
  const ready=save.freeDay!==clock.day
  const offers=[
@@ -386,7 +468,7 @@ async function sync(){
  poll=!a&&page==='fight'?new AbortController():null
  const timeout=AbortSignal.timeout(7000)
  const signal=poll&&AbortSignal.any?AbortSignal.any([timeout,poll.signal]):timeout
- let r=await fetch('/play?a='+a+'&v='+v,{method:'POST',headers:{'x-game':'leaf','x-session':session,'x-player':token,'x-frame':page==='fight'?'1':'0'},signal})
+ let r=await fetch('/play?a='+a+'&v='+v+(a==='start'&&partner&&page==='deck'&&boss(stage)>=0?'&friend='+partner.code:''),{method:'POST',headers:{'x-game':'leaf','x-session':session,'x-player':token,'x-frame':page==='fight'?'1':'0'},signal})
  if(r.status===401&&session){
   if(localStorage.leafSession===session)localStorage.removeItem('leafSession')
   location.reload();return
@@ -402,7 +484,9 @@ async function sync(){
  reconcile(next,now)
  received=now
  ;({bonus,notice,page,region,save,stage,units,mana,cd,time,count,home,away,win}=next)
- if(!next.partial){clock=next.clock;payout=next.payout;if(missionBox.open)renderMissions()}
+ if(!next.partial){clock=next.clock;payout=next.payout;if(missionBox.open)renderMissions();if(!a&&hub.open&&hub.dataset.mode==='book')book()}
+ if(page!=='deck'||a==='start')partner=null
+ updateBook(a,before)
  if(shop&&buying&&a&&save.purchase>before)showResults()
  if(a?.startsWith('fuse-')&&save.purchase===before&&fusion)chooseFusion(fusion.r)
  if(a)buying=false
@@ -411,7 +495,7 @@ async function sync(){
  failures=0;connected=true
    }catch(err){
    if(err.name!=='AbortError'){
-    buying=false;failures++
+    buying=false;bookBusy=false;failures++
     if(!simulation||performance.now()-received>horizon){connected=false;queue=[]}
    }
  }
@@ -664,12 +748,13 @@ function drawHud(){
  const reserve=save.deck.filter(i=>cd[i]!==-1).length
  const allies=units.filter(u=>u.d>0).length
  box(25,24,1230,106);txt(stage%2?'아군 생존   '+allies:'우리 기지   '+home,247,61);txt(code(stage)+' '+mode(stage)+'   '+Math.floor(time)+'초',640,61,28,gold);txt(stage%2?'남은 적   '+left:shield?'적 기지  ·  보호막':'적 기지   '+away,1030,61)
- if(stage%2)txt('전사  '+(save.deck.length-reserve-allies),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');bar(844,91,380,stage%2?left/total(stage):away/600,'#ff799b')
+ if(stage%2)txt('전사  '+(save.deck.length-reserve-allies+units.filter(u=>u.assist).length),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');bar(844,91,380,stage%2?left/total(stage):away/600,'#ff799b')
  const objective=stage%2?'종류별 1회 소환 · 적 전멸':'적 기지를 파괴하세요'
  const message=warning?'⚠ '+names[boss(stage)]+' 등장까지 '+Math.max(1,Math.ceil(simulation.next-time-1e-8))+'초':
   waiting?'선발대  '+count+' / '+guards+'   ·   보스 대기':
   chief?'★ '+names[chief.i]+'   HP '+chief.h+' / '+chief.max:bonus||objective
  txt(message,640,102,20,warning?'#ff996e':'white')
+ if(chief)bar(480,125,320,chief.h/chief.max,'#ff5876')
  if(warning){
   box(430,148,420,56,'#942746')
   txt((finalStage(stage)?'최종 보스  ·  ':'보스 접근 중  ·  ')+names[boss(stage)],640,176,25,gold)
@@ -1178,15 +1263,21 @@ function draw(){
  box(0,0,1280,720,'#0c193977',0)
  box(40,24,1200,94,'#102935f5',30)
  btn('‹ 뒤로',60,36,150,()=>send(page=='deck'?'area':page=='map'?'title':'map',region))
- txt(page=='map'?'Lv.'+accountLevel(save)+'   ·   '+save.open+' / 78':code(stage)+'   '+mode(stage)+'   ·   덱 편성',page==='map'?365:640,page==='map'?56:70,26)
- if(page==='map')txt('계정 경험치  '+save.accountXP%100+' / 100',365,91,18,gold)
+ if(page==='deck'){
+  txt(code(stage)+'   '+mode(stage)+'   ·   덱 편성',boss(stage)>=0?430:640,70,26)
+  if(boss(stage)>=0)btn(partner?'지원 · '+names[partner.hero]:'친구 지원',666,36,305,()=>community())
+ }
+ if(page==='map'){
+  btn('프로필 · 친구',224,36,272,()=>community())
+  txt('Lv.'+accountLevel(save)+'    ·    경험치 '+save.accountXP%100+' / 100    ·    ◆ '+save.diamonds+' 다이아',640,691,21,gold)
+ }
  txt(save.g+' G',1100,70,28,gold)
  if(page==='map'){
   btn('소환소',513,36,154,openShop)
   btn('일일 미션'+(unclaimed()?' !':''),681,36,173,openMissions)
  }
 
- if(page=='map')btn('도감',868,36,123,()=>catalog=true,'#7951ae')
+ if(page=='map')btn(hasPrize()?'도감 !':'도감',868,36,123,()=>catalog=true,'#7951ae')
  if(page=='map') maps.forEach((n,i)=>{
  let x=52+i%3*398,y=144+Math.floor(i/3)*275
  frameBox(x,y,380,252,over(x,y,380,252)||Math.floor(save.open/13)===i?gold:'#90b6d6');c.save();c.beginPath();c.roundRect(x+4,y+4,372,244,17);c.clip();scene(i,x,y-35,380,300);c.restore()
@@ -1272,6 +1363,7 @@ function draw(){
  c.drawImage(tile,-tile.width/2,-tile.height/2);c.restore()
  if(!reduced.matches)forms.wing(c,u.i,x,y,size,u.d,beat,Math.sin(phase*Math.PI))
  if(hit)c.globalAlpha=1
+ if(u.assist){box(x-43,y-size-49,86,25,'#19506f');txt('친구 지원',x,y-size-36,16,gold)}
  crest(c,u.i,x-46,y-size-16,14)
  bar(x-34,y-size-20,68,u.h/u.max,u.d>0?'#50efcb':'#ff799b');if(u.dot>0||u.slow>0||u.stun>0){
  box(x-32,y-size-52,64,28,ink)
@@ -1279,6 +1371,10 @@ function draw(){
  }
  if(u.chief&&playing)bossScene(u,x,y-size*.5,phase,ground,true)
  if(phase<1&&u.aim!=null)attackFX(u,x,y-size*.5,phase,size)
+ }
+ if(playing){
+  const chief=units.find(u=>u.chief)
+  if(chief)bossEntrance(chief)
  }
  if(playing&&simulation?.ended){
   buttons=[];box(461,157,358,62);txt('전투 결과 확인 중…',640,188,23)
@@ -1395,7 +1491,8 @@ function showLoot(){
 function library(){
  buttons=[]
  box(0,0,1280,720,'#111f39',0)
- txt('친구 도감   '+save.owned.length+' / '+names.length,215,54,31,gold)
+ txt('도감 '+save.owned.length+' / '+names.length,125,54,25,gold)
+ btn('보상 · 교환'+(hasPrize()?' !':''),244,20,190,book)
  txt('불 → 자연 → 물 → 불     ·     빛 ↔ 어둠',730,36,24,'#ffe496')
  txt('유리한 상대 +20%   ·   불리한 상대 −10%   ·   빛과 어둠은 서로 +20%',730,73,18,'#b6dfe9')
  btn('닫기',1080,20,160,()=>catalog=false)
@@ -1556,7 +1653,7 @@ let padKey='',padStamp=0,cardButtons=[]
 function mobileControls(now){
  const overlay=detail>=0?'detail':shop?'shop':attendanceOpen?'daily':catalog&&page==='map'?'catalog':''
  const ready=page==='result'&&(reduced.matches||now-spinAt>=2100)
- const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.claimDay,save.daily?.claimed,save.daily?.day,username,ready,detail].join('|')
+ const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.claimDay,save.daily?.claimed,save.daily?.day,username,ready,detail,partner?.code,save.collection].join('|')
  if(key!==padKey){
   padKey=key;cardButtons=[];padStamp=-200
   mobilePad.replaceChildren()
@@ -1577,6 +1674,7 @@ function mobileControls(now){
   title.textContent=maps[region]
   if(overlay){
    title.textContent=({detail:names[detail],shop:'별빛 소환소',daily:'출석 보상',catalog:'친구 도감'})[overlay]
+   if(['catalog','shop'].includes(overlay))add('도감 보상 · 전설 교환',book,true)
    if(overlay==='daily'&&save.claimDay!==clock.day)add('오늘 보상 받기',()=>send('checkin'),true)
    add('돌아가기',()=>{
     if(overlay==='detail')detail=-1
@@ -1594,7 +1692,7 @@ function mobileControls(now){
    title.textContent='월드 선택'
    sub.textContent='Lv. '+accountLevel(save)+'   ·   '+save.g+' G'
    add(code(current)+'  '+maps[Math.floor(current/13)]+' 이어하기',()=>send('deck',current),true)
-   add('일일 미션'+(unclaimed()?' !':''),openMissions,true)
+   add('프로필 · 친구',()=>community());add('일일 미션'+(unclaimed()?' !':''),openMissions)
    add('도감',()=>catalog=true);add('소환소',openShop)
   }else if(page==='area'){
    const target=Math.min(current,region*13+12)
@@ -1604,6 +1702,7 @@ function mobileControls(now){
    title.textContent=code(stage)+'  '+mode(stage)
    if(page==='deck'){
     sub.textContent='★ '+names[save.leader]+'  ·  '+auraText(save.leader)
+    if(boss(stage)>=0)add(partner?'지원 · '+names[partner.hero]:'친구 지원',()=>community(),true)
     add('전투 시작',()=>send('start'),true)
     add('지도',()=>send('area',region));add('소환소',openShop)
    }else if(page==='fight'){

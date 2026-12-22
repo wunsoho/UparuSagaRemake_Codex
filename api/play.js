@@ -3,6 +3,7 @@ const {Pool}=require('pg')
 const crypto=require('node:crypto')
 const scrypt=require('node:util').promisify(crypto.scrypt)
 const engine=require('../Online/engine')
+const network=require('../Online/social')
 const random=()=>crypto.randomBytes(32).toString('hex')
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex')
 let pool,initialized
@@ -11,6 +12,7 @@ async function database(){
  if(!connectionString)throw Error('Database not connected')
  pool??=new Pool({connectionString,max:3,allowExitOnIdle:true,idleTimeoutMillis:5000,connectionTimeoutMillis:6000})
  if(!initialized)initialized=pool.query(`
+  ${network.schema}
   CREATE TABLE IF NOT EXISTS leaf_players(id text primary key,state jsonb not null,stamp bigint not null);
   CREATE TABLE IF NOT EXISTS leaf_accounts(name text primary key,salt text not null,hash bytea not null,player text unique references leaf_players);
   CREATE TABLE IF NOT EXISTS leaf_sessions(digest text primary key,name text references leaf_accounts,expires bigint not null);
@@ -95,9 +97,18 @@ module.exports=async function play(req,res){
    if(!row&&session)throw Error('Missing player')
    if(!row)id=random()
    const now=Date.now(),state=row?.state||{}
+   const socialAction=params.get('social'),target=params.get('friend')||''
+   let ally
+   if(socialAction||action==='start'&&target){
+    if(!username)return [403,{error:'로그인이 필요합니다.'}]
+    const data=await network.social(network.postgres(client),id,state.save,socialAction,decodeURIComponent(req.headers['x-input']||''),value,socialAction?null:target)
+    if(socialAction)return [200,data]
+    ally=data.friends.find(f=>f.code===target&&f.status==='friend')
+    if(!ally)return [200,{...state,username,notice:'친구 지원을 다시 선택해 주세요.'}]
+   }
    const elapsed=row?Math.max(0,now-Number(row.stamp)):0
    const migrating=!!state.save?.evolved
-   const result=engine(state.save||{open:0,g:0,lv:[],out:4},state)(action,value,elapsed)
+   const result=engine(state.save||{open:0,g:0,lv:[],out:4},state)(action,value,elapsed,ally)
    if(!row)await client.query('INSERT INTO leaf_players VALUES($1,$2,$3)',[id,result,now])
    else if(migrating||action||state.page==='fight')await client.query('UPDATE leaf_players SET state=$1,stamp=$2 WHERE id=$3',[result,now,id])
    if(!session)res.setHeader('X-Player',id)

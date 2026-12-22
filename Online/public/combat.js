@@ -18,6 +18,15 @@ function spawn(b,i,d,chief=false){
  units.push({uid:++b.serial,chief,i,d,x:d>0?leftBase:rightBase,h:max,max,p,wait:0,hit:0,row:units.length%3})
  if(chief)units[units.length-1].arrived=b.time
 }
+function assist(b,ally){
+ if(!ally||boss(b.stage)<0||b.units.some(u=>u.assist))return
+ const {hero,level}=ally
+ spawn(b,hero,1)
+ const u=b.units.at(-1)
+ const save={leader:b.save.leader,lv:{[hero]:level}}
+ Object.assign(u,unitStats({stage:b.stage,save},hero,1),{assist:true})
+ u.h=u.max
+}
 function summon(b,i){
  const {save,cd}=b
  if(!Number.isInteger(i)||!save.deck.includes(i)||cd[i]!==0)return false
@@ -124,6 +133,6 @@ function tick(b){
  }
  return defeated
 }
-return {tick,summon,guardCount,unitStats}
+return {assist,tick,summon,guardCount,unitStats}
 }
 if(typeof module!=='undefined')module.exports=createCombat(require('./data'))

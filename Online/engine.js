@@ -28,7 +28,7 @@ if(cd)while(cd.length<names.length)cd.push(0)
 // Negative cooldown marks a spent card for this encounter, including after death.
 if(stage%2&&cd&&['fight','pause'].includes(page)){
  home=away=mana=null
- for(const u of units)if(u.d>0)cd[u.i]=-1
+ for(const u of units)if(u.d>0&&!u.assist)cd[u.i]=-1
 }
 // Older saves spawned the boss as the very first enemy.
 let bossSent=state.bossSent??(boss(stage)>=0&&count>0)
@@ -68,7 +68,7 @@ function advance(){
  ;({time,mana,next,count,home,away,serial,bossSent}=b)
 }
 let last=null
-return function(action='',v,now=performance.now()){
+return function(action='',v,now=performance.now(),ally){
  const clock=economy.calendar()
  if(save.daily?.day!==clock.day)save.daily={day:clock.day,count:missions.map(()=>0),claimed:[]}
  if(page==='fight'){
@@ -118,7 +118,14 @@ return function(action='',v,now=performance.now()){
   let price=60+40*save.lv[v]
   if(action==='upgrade'&&save.lv[v]<29&&save.g>=price){save.g-=price;if(++save.lv[v]===29)save.xp[v]=0}
  }
- if(action==='start'&&['deck','result'].includes(page))start()
+ if(['map','deck'].includes(page))economy.collect(save,action,v)
+ if(action==='start'&&['deck','result'].includes(page)){
+  start()
+  if(ally){
+   const b=snapshot()
+   combat.assist(b,ally);serial=b.serial
+  }
+ }
  if(action==='summon'&&valid&&v<names.length)summon(v)
  if(action==='pause'&&page==='fight')page='pause'
  if(action==='resume'&&page==='pause')page='fight'

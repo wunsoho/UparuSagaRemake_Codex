@@ -2,15 +2,17 @@ const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypt
 const {DatabaseSync}=require('node:sqlite')
 const db=new DatabaseSync(process.env.DB_PATH||'players.sqlite')
 db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=2000; CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, data TEXT)')
+const network=require('./social')
+db.exec(network.schema)
 const sessions=new Map()
 const auth=require('./accounts')(db,sessions)
 setInterval(()=>{for(const [k,s] of sessions)if(Date.now()-s.last>1800000)sessions.delete(k)},60000).unref()
-http.createServer((req,res)=>{
+http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  let url
  try{url=new URL(req.url,'http://game')}catch{res.writeHead(400);return res.end()}
  const p=url.pathname
- if(req.method==='GET'&&/^\/(index\.html|manifest\.webmanifest|sw\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
+ if(req.method==='GET'&&/^\/(index\.html|manifest\.webmanifest|sw\.js|community\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
   const file='public'+(p==='/'?'/index.html':p)
   if(fs.existsSync(file)){
    res.setHeader('Content-Type',(p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.png')?'image/png':p.endsWith('js')?'text/javascript':'text/html')+'; charset=utf-8')
@@ -41,7 +43,20 @@ http.createServer((req,res)=>{
   sessions.set(id,s)
  }
  s.last=Date.now()
- const result=s.run(url.searchParams.get('a'),Number(url.searchParams.get('v')??NaN))
+ const act=url.searchParams.get('a'),v=Number(url.searchParams.get('v')??NaN)
+ const socialAction=url.searchParams.get('social'),target=url.searchParams.get('friend')
+ let ally
+ if(socialAction||act==='start'&&target){
+  if(!account){res.writeHead(403);return res.end('{}')}
+  try{
+   const raw=JSON.parse(s.raw)
+   const data=await network.social(network.sqlite(db),id,raw.save||raw,socialAction,decodeURIComponent(req.headers['x-input']||''),v,socialAction?null:target)
+   if(socialAction)return res.end(JSON.stringify(data))
+   ally=data.friends.find(f=>f.code===target&&f.status==='friend')
+   if(!ally)return res.end(JSON.stringify({...raw,username:account.name,notice:'친구 지원을 다시 선택해 주세요.'}))
+  }catch{res.writeHead(500);return res.end('{}')}
+ }
+ const result=s.run(act,v,undefined,ally)
  // Persist commands and rewards immediately. Checkpoint passive combat twice a second.
  const checkpoint=result.page!=='fight'||url.searchParams.get('a')||!s.saved||s.last-s.saved>=500||s.bonus!==result.bonus
  if(checkpoint){

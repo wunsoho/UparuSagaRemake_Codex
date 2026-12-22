@@ -1,5 +1,5 @@
 const {randomInt}=require('node:crypto')
-const {names,rank,reward,food,need}=require('./public/data')
+const {collectionGoals,ticketPrice,names,rank,reward,food,need}=require('./public/data')
 const pools=Array.from({length:6},(_,r)=>names.map((_,i)=>i).filter(i=>rank(i)===r))
 const offers=new Map([['ticket',0],['free',0],['normal',500],['ten',4500],['premium',2000],['draw',0],['legend',0]])
 function grade(offer,n){
@@ -22,6 +22,9 @@ function init(s){
  s.fragments??={}
  s.legends??=0
  s.milestones??=[]
+ s.diamonds??=0
+ s.collection??=[]
+ s.exchangeTickets??=0
  s.purchase??=0
  milestones(s)
 }
@@ -59,6 +62,20 @@ function grant(s,i){
  if(duplicate)s.fragments[i]=(s.fragments[i]||0)+1
  else s.owned.push(i)
  return {i,duplicate}
+}
+function collect(s,action,v){
+ if(action==='collect'){
+  const goal=collectionGoals.find(([n])=>n===v)
+  if(!goal||s.owned.length<v||s.collection.includes(v))return
+  s.collection.push(v);s.diamonds+=goal[1]
+ }else if(action==='voucher'&&v===s.purchase&&s.diamonds>=ticketPrice){
+  s.diamonds-=ticketPrice;s.exchangeTickets++;s.purchase++
+ }else if(action?.startsWith('redeem-')&&s.exchangeTickets>0&&v===s.purchase){
+  const id=Number(action.slice(7))
+  if(!pools[5].includes(id))return
+  s.exchangeTickets--;s.purchase++;s.lastFusion=false
+  s.lastDraw=[grant(s,id)]
+ }
 }
 function fuse(s,action,version,rng=randomInt){
  if(version!==s.purchase||!/^fuse(?:-[0-9]{1,3}){10}$/.test(action))return false
@@ -125,4 +142,4 @@ function feed(s,i,item){
  }
  s.xp[i]=s.lv[i]===29?0:xp
 }
-module.exports={fuse,finish,feed,attendance,checkIn,grade,calendar,init,victory,grant,buy,offers}
+module.exports={collect,fuse,finish,feed,attendance,checkIn,grade,calendar,init,victory,grant,buy,offers}

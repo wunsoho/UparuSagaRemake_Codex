@@ -84,6 +84,8 @@ function affinity(i,j){
  const a=elementIds[i],b=elementIds[j]
  return favored[a]===b?1.2:favored[b]===a?.9:1
 }
+const collectionGoals=[[10,20],[30,30],[50,50],[100,75],[150,100],[200,125]]
+const ticketPrice=100
 const missions=[
  {label:'전투에서 친구 소환',target:5,gold:100},
  {label:'모험 승리',target:1,gold:150},
@@ -117,4 +119,4 @@ for(let i=0;i<names.length;i++){
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]
-if(typeof module!=='undefined')module.exports={affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
+if(typeof module!=='undefined')module.exports={collectionGoals,ticketPrice,affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
