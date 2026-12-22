@@ -573,14 +573,32 @@ function scene(i,x,y,w,h){
 }
 const elementColors=['#ff9274','#83dcff','#9fed91','#ffe48a','#d7acff']
 const elementName=i=>elements[elementIds[i]]
-function crest(ctx,i,x,y,r){
- ctx.save()
- ctx.fillStyle='#10233c';ctx.strokeStyle=elementColors[elementIds[i]];ctx.lineWidth=r*.1
- ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke()
- ctx.fillStyle=ctx.strokeStyle;ctx.textAlign='center';ctx.textBaseline='middle'
- ctx.font='900 '+r*1.12+'px system-ui';ctx.fillText(elementName(i),x,y,r*1.85)
- ctx.restore()
+// Draw each emblem once, including the rim and highlight, for the battle loop.
+const elementIcons=[
+ ['#962619','M45 11Q72 29 62 49L76 36C102 82 54 100 29 79Q11 63 34 35L36 53Q53 36 45 11Z','M53 48Q27 74 50 83Q68 80 53 48Z'],
+ ['#1054a3','M50 11C44 27 20 45 20 60A30 28 0 0 0 80 60C80 45 56 27 50 11Z','M30 57Q32 79 56 76Q39 72 38 53Z'],
+ ['#136341','M18 81L28 67Q9 26 82 18Q85 92 35 74L23 86Z','M26 77Q42 48 70 32L34 76Z'],
+ ['#a65c10','M50 8L61 37L91 50L61 63L50 92L39 63L9 50L39 37Z M72 13L76 22L85 26L76 30L72 39L68 30L59 26L68 22Z','M50 29L59 50L50 71L41 50Z'],
+ ['#492184','M55 13A37 37 0 1 0 86 60A29 29 0 0 1 55 13Z M70 19L75 32L87 37L75 42L70 54L65 42L53 37L65 32Z','M24 47Q23 77 57 81Q19 85 24 47Z']
+].map(([base,shape,shine],id)=>{
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=128
+ const g=tile.getContext('2d')
+ g.scale(1.28,1.28)
+ const face=g.createLinearGradient(0,0,0,96)
+ face.addColorStop(0,base);face.addColorStop(1,'#0b162e')
+ g.beginPath();g.arc(50,50,46,0,2*Math.PI)
+ g.fillStyle=face;g.fill()
+ g.lineWidth=8;g.strokeStyle='#081329';g.stroke()
+ g.lineWidth=4;g.strokeStyle=elementColors[id];g.stroke()
+ g.fillStyle=elementColors[id];g.fill(new Path2D(shape))
+ g.fillStyle='#fffbe4';g.fill(new Path2D(shine))
+ return tile
+})
+function emblem(ctx,id,x,y,r){
+ ctx.drawImage(elementIcons[id],x-r,y-r,r*2,r*2)
 }
+function crest(ctx,i,x,y,r){emblem(ctx,elementIds[i],x,y,r)}
 function animal(i,x,y,s,ctx=c){
  if(i<5)return icon(i,x,y,s,ctx)
  if(i>=firstNew){
@@ -1493,8 +1511,12 @@ function library(){
  box(0,0,1280,720,'#111f39',0)
  txt('도감 '+save.owned.length+' / '+names.length,125,54,25,gold)
  btn('보상 · 교환'+(hasPrize()?' !':''),244,20,190,book)
- txt('불 → 자연 → 물 → 불     ·     빛 ↔ 어둠',730,36,24,'#ffe496')
- txt('유리한 상대 +20%   ·   불리한 상대 −10%   ·   빛과 어둠은 서로 +20%',730,73,18,'#b6dfe9')
+ for(const [k,id] of [0,2,1,0,3,4].entries()){
+  const x=530+k*76+(k>=4?36:0)
+  emblem(c,id,x,34,21)
+  if(k!==3&&k!==5)txt(k===4?'↔':'→',x+38,34,24,'#ffe496')
+ }
+ txt('유리한 상대 +20%   ·   불리한 상대 −10%   ·   양방향은 서로 +20%',730,73,18,'#b6dfe9')
  btn('닫기',1080,20,160,()=>catalog=false)
 }
 const panel=document.querySelector('#roster'),grid=document.querySelector('#grid')
@@ -1534,6 +1556,8 @@ function refreshList(){
   if(used)b.className='active'
   const status=owned?(used?'출전 ':'')+'Lv.'+(save.lv[i]+1):'미보유'
   b.innerHTML='<span>'+names[i]+'<small style="color:'+roleArt[typeName(i)][0]+'">'+typeName(i)+'</small><small>'+grades[rank(i)]+' · '+status+'</small></span>'
+  pic.setAttribute("role","img");pic.setAttribute("aria-label",elementName(i)+" 속성")
+  b.title=elementName(i)+" 속성"
   b.prepend(pic)
   b.onclick=()=>{detail=i}
   if(owned&&page==='deck'){
@@ -1564,7 +1588,10 @@ function inspect(i){
  box(164,75,952,630,color,28);box(168,79,944,622,fade(79,622,'#294567','#12203d'),25)
  roleBadge(c,i,255,157,21)
  txt(grades[r]+'  ·  '+typeName(i),398,157,26,color)
- txt(elementName(i)+' 속성   ·   '+elements[favored[elementIds[i]]]+' 상대 피해 +20%',380,110,20,elementColors[elementIds[i]])
+ crest(c,i,255,110,21)
+ txt('→',296,110,24,gold)
+ emblem(c,favored[elementIds[i]],337,110,19)
+ txt('상대 피해 +20%',447,110,20,elementColors[elementIds[i]])
  animal(i,380,438,239)
  const fraction=range[i]/laneLength
  txt('사거리  ·  전장 길이의 '+(fraction*100).toFixed(1)+'%',380,467,18,'#b1defe')
@@ -1713,7 +1740,7 @@ function mobileControls(now){
      const pic=document.createElement('canvas'),label=document.createElement('span')
      pic.width=pic.height=128;animal(i,64,125,122,pic.getContext('2d'))
      crest(pic.getContext("2d"),i,104,24,21)
-     b.append(pic,label);b.title=names[i];cardButtons.push({i,b,label})
+     b.append(pic,label);b.title=names[i]+" · "+elementName(i)+" 속성";cardButtons.push({i,b,label})
     }
     add('일시정지',()=>send('pause'),true)
    }else if(page==='pause'){
