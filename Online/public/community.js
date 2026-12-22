@@ -101,17 +101,13 @@ function book(){
  const wallet=section('div','',content,'friend')
  section('b','◆ '+save.diamonds+' 다이아',wallet)
  section('b','전설 교환권 '+save.exchangeTickets+'장',wallet)
- section('small','전설 교환권 한 장으로 원하는 6성 한 마리를 선택해요. 중복 선택 시 전용 조각 1개를 받아요.')
+ section('small','전설 교환권 1장으로 모든 6성 중 한 마리를 같은 확률로 뽑아요. 중복이면 전용 조각 1개를 받아요.')
  choice(content,'◆ '+ticketPrice+'  →  전설 교환권 1장',()=>{
   if(confirm(ticketPrice+' 다이아로 전설 교환권 한 장을 구매할까요?'))bookAction('voucher',save.purchase)
  },save.diamonds<ticketPrice||bookBusy)
- if(save.exchangeTickets){
-  const list=section('div','',content,'legends')
-  for(const i of sortedIds.filter(i=>rank(i)===5)){
-   const b=choice(list,'',()=>{if(confirm(names[i]+(save.owned.includes(i)?' 조각 1개':' 한 마리')+'로 교환할까요?'))bookAction('redeem-'+i,save.purchase)})
-   avatar(b,i);section('span',names[i]+(save.owned.includes(i)?' · 보유':''),b)
-  }
- }
+ if(save.exchangeTickets)choice(content,'6성 랜덤 소환 × 1',()=>{
+  if(confirm('전설 교환권 1장을 사용해 6성 한 마리를 무작위로 소환할까요?'))bookAction('redeem',save.purchase)
+ },bookBusy)
  section('h3','수집 기록   '+save.owned.length+' / 200')
  for(const [n,amount] of collectionGoals){
   const row=section('div','',content,'friend')
@@ -121,9 +117,9 @@ function book(){
  }
 }
 function updateBook(a,before){
- if(!bookBusy||!(a==='collect'||a==='voucher'||a.startsWith('redeem-')))return
+ if(!bookBusy||!(a==='collect'||a==='voucher'||a==='redeem'))return
  bookBusy=false
- if(a.startsWith('redeem-')&&save.purchase>before){
+ if(a==='redeem'&&save.purchase>before){
   hub.close();catalog=false;openShop();showResults()
  }else if(hub.open&&hub.dataset.mode==='book')book()
 }

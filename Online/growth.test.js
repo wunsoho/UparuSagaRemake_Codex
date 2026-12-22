@@ -1,8 +1,8 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const engine=require('./engine')
-const {init,finish}=require('./economy')
-const {boss,capacity,stats,accountLevel}=require('./public/data')
+const {init,finish,collect}=require('./economy')
+const {rank,names,boss,capacity,stats,accountLevel}=require('./public/data')
 test('old progress, locked slots, leader swaps and all eight slots',()=>{
  const s={open:3,g:0,lv:[9],owned:[0,1,2,3,4,5,6,7]}
  const play=engine(s)
@@ -176,7 +176,7 @@ test('old saves get a single refund and keep levels, deck and current HP ratio',
  assert.deepEqual(restored.save.fragments,{0:7,1:2})
  assert.equal(restored.save.evolved,undefined)
 })
-test('collection claims and selectable legend tickets cannot be replayed',()=>{
+test('collection claims and random legend tickets cannot be replayed',()=>{
  const s={open:0,g:0,lv:[],owned:Array.from({length:50},(_,i)=>i)}
  const play=engine(s)
  play('map')
@@ -185,12 +185,14 @@ test('collection claims and selectable legend tickets cannot be replayed',()=>{
  play('voucher',0);play('voucher',0)
  assert.equal(s.diamonds,0)
  assert.equal(s.exchangeTickets,1)
- play('redeem-0',1)
+ play('redeem-199',1)
  assert.equal(s.exchangeTickets,1)
- play('redeem-199',1);play('redeem-199',1)
+ play('redeem',1)
  assert.equal(s.exchangeTickets,0)
- assert(s.owned.includes(199))
- assert(!s.fragments[199])
+ assert.equal(rank(s.lastDraw[0].i),5)
+ s.exchangeTickets=1
+ play('redeem',1)
+ assert.equal(s.exchangeTickets,1)
  assert.equal(s.legends,0)
 })
 test('friend joins bosses only, preserves deck and never uses an elimination card',()=>{
@@ -208,4 +210,16 @@ test('friend joins bosses only, preserves deck and never uses an elimination car
  assert.equal(reload('summon',0,0).units.length,2)
  assert.equal(reload('summon',0,0).units.length,2)
  assert.equal(reload('start',0,0,ally).units.length,2)
+})
+test('every six-star has one draw slot even when already owned',()=>{
+ const ids=names.map((_,i)=>i)
+ const pool=ids.filter(i=>rank(i)===5)
+ const s={owned:ids,fragments:{},purchase:0,exchangeTickets:pool.length}
+ pool.forEach((id,index)=>{
+  collect(s,'redeem',index,n=>{assert.equal(n,pool.length);return index})
+  assert.deepEqual(s.lastDraw,[{i:id,duplicate:true}])
+  assert.equal(s.fragments[id],1)
+ })
+ assert.equal(s.exchangeTickets,0)
+ collect(s,'redeem',s.purchase,()=>assert.fail('empty ticket balance'))
 })
