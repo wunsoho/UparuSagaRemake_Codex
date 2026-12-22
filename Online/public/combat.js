@@ -2,15 +2,19 @@
 function createCombat({affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
 const advanceGuard=[0,1,2,4,1,0]
 function guardCount(stage){return 4+Math.floor(stage/26)}
-function spawn(b,i,d,chief=false){
- const {save,stage,units}=b
- const level=d>0?save.lv[i]+(save.evolved[i]?3:0):Math.floor(stage/11)
+function unitStats({save,stage},i,d,chief=false){
+ const level=d>0?save.lv[i]:Math.floor(stage/11)
  const {health,attack}=stats(i,level)
  const aura=d>0?save.leader%3:-1
  const final=chief&&finalStage(stage)
  const wave=d<0&&stage%2&&!chief
  const max=Math.floor(health*(wave?.65:1)*(final?1.8:chief?1.2:aura===1?1.2:1))
  const p=Math.floor(attack*(wave?.6:1)*(final?.42:chief?.32:aura===0?1.15:1))
+ return {max,p}
+}
+function spawn(b,i,d,chief=false){
+ const {units}=b
+ const {max,p}=unitStats(b,i,d,chief)
  units.push({uid:++b.serial,chief,i,d,x:d>0?leftBase:rightBase,h:max,max,p,wait:0,hit:0,row:units.length%3})
  if(chief)units[units.length-1].arrived=b.time
 }
@@ -71,7 +75,7 @@ function tick(b){
   continue
  }
  if(!friend&&dist>range[i])u.x+=d*Math.min(dist-range[i],speed[i]*dt)
- else if(u.wait<=0){u.wait=elimination&&d>0&&save.leader%3===2?1/1.15:1;if(d>0&&save.evolved[i])u.wait*=.9;u.aim=(friend||enemy)?.x??end;u.heal=!!friend
+ else if(u.wait<=0){u.wait=elimination&&d>0&&save.leader%3===2?1/1.15:1;u.aim=(friend||enemy)?.x??end;u.heal=!!friend
  const r=rank(i),strength=multiplier(r)
  if(friend){
   const targets=k==='chorus'?units.filter(v=>v.d===d&&v.h>0&&Math.abs(v.x-x)<=range[i]):[friend]
@@ -120,6 +124,6 @@ function tick(b){
  }
  return defeated
 }
-return {tick,summon,guardCount}
+return {tick,summon,guardCount,unitStats}
 }
 if(typeof module!=='undefined')module.exports=createCombat(require('./data'))

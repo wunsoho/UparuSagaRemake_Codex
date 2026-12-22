@@ -96,9 +96,10 @@ module.exports=async function play(req,res){
    if(!row)id=random()
    const now=Date.now(),state=row?.state||{}
    const elapsed=row?Math.max(0,now-Number(row.stamp)):0
+   const migrating=!!state.save?.evolved
    const result=engine(state.save||{open:0,g:0,lv:[],out:4},state)(action,value,elapsed)
    if(!row)await client.query('INSERT INTO leaf_players VALUES($1,$2,$3)',[id,result,now])
-   else if(action||state.page==='fight')await client.query('UPDATE leaf_players SET state=$1,stamp=$2 WHERE id=$3',[result,now,id])
+   else if(migrating||action||state.page==='fight')await client.query('UPDATE leaf_players SET state=$1,stamp=$2 WHERE id=$3',[result,now,id])
    if(!session)res.setHeader('X-Player',id)
    if(!action&&result.page==='fight'&&req.headers['x-frame']==='1'){
     const {save,clock,payout,region,notice,...frame}=result

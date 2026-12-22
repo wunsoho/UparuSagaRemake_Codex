@@ -120,7 +120,7 @@ test('fusion validates selected fragments and awards exactly one next star',()=>
   assert.equal(fuse(s,recipe,0),false)
  }
 })
-test('element cycles and evolved attack interval',()=>{
+test('element cycles and standard attack interval',()=>{
  const {affinity,elementIds}=require('./public/data')
  assert.equal(elementIds.length,200)
  for(const [i,j] of [[25,0],[0,1],[1,25]]){
@@ -133,12 +133,12 @@ test('element cycles and evolved attack interval',()=>{
  const s={open:0,g:0,lv:[],fragments:{0:2}}
  const run=engine(s)
  run('deck',0,0);run('evolve',0,0);run('evolve',0,0)
- assert.equal(s.fragments[0],0)
- assert.equal(s.evolved[0],true)
+ assert.equal(s.fragments[0],2)
+ assert.equal(s.evolved,undefined)
  run('start',0,0)
  const b=run('summon',0,0)
  b.units[0].x=1199
- assert.equal(run('',0,20).units[0].wait,.9)
+ assert.equal(run('',0,20).units[0].wait,1)
 })
 test('daily missions count valid actions, persist claims and reset on a new Korean day',()=>{
  const s={open:0,g:0,lv:[]}
@@ -160,10 +160,19 @@ test('daily missions count valid actions, persist claims and reset on a new Kore
  assert.deepEqual(s.daily.count,[0,0,0])
  assert.equal(s.g,100)
 })
-test('evolution names distinguish every form without element prefixes',()=>{
- const {names,evolvedNames}=require('./public/data')
- assert.equal(new Set([...names,...evolvedNames]).size,400)
- assert.equal(evolvedNames.length,names.length)
- assert(evolvedNames.every(n=>n&&!/^(초록|파란|빙하|푸른)/.test(n)))
- assert.equal(evolvedNames[0],'토리나')
+test('old saves get a single refund and keep levels, deck and current HP ratio',()=>{
+ const s={open:0,g:90,lv:[4],owned:[0,1,2],deck:[0,1,2],leader:1,fragments:{0:5},evolved:{0:true,1:true,2:false}}
+ const state={page:'pause',stage:0,units:[{i:0,d:1,h:100,max:200,p:999}],cd:[]}
+ const b=engine(s,state)('',0,0)
+ assert.deepEqual(s.fragments,{0:7,1:2})
+ assert.deepEqual(s.deck,[0,1,2])
+ assert.equal(s.lv[0],4)
+ assert.equal(s.g,90)
+ assert.equal(b.units[0].p,stats(0,4).attack)
+ assert.equal(b.units[0].max,Math.floor(stats(0,4).health*1.2))
+ assert.equal(b.units[0].h,Math.ceil(b.units[0].max/2))
+ const restored=structuredClone(b)
+ engine(restored.save,restored)('evolve',0,0)
+ assert.deepEqual(restored.save.fragments,{0:7,1:2})
+ assert.equal(restored.save.evolved,undefined)
 })

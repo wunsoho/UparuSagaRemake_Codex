@@ -20,7 +20,6 @@ function init(s){
  s.checkins??=0
  s.normalTickets??=0
  s.fragments??={}
- s.evolved??={}
  s.legends??=0
  s.milestones??=[]
  s.purchase??=0

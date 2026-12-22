@@ -10,6 +10,19 @@ while(save.lv.length<names.length)save.lv.push(0)
 let {page='title',stage=0,units=[],mana,cd,time,next,count,home,away,win,acc=0,region=0,bonus='',notice=''}=state
 economy.init(save)
 if(!save.deck.includes(save.leader))save.leader=save.deck[0]
+// Refund old saves once, including players returning to a paused battle.
+if(save.evolved){
+ for(const i of save.owned)if(save.evolved[i]===true){
+  save.fragments[i]=(save.fragments[i]||0)+2
+  for(const u of units)if(u.d>0&&u.i===i){
+   const {max,p}=combat.unitStats({save,stage},i,1)
+   u.h=Math.min(max,Math.ceil(u.h*max/u.max))
+   u.max=max
+   u.p=p
+  }
+ }
+ delete save.evolved
+}
 let payout=state.payout
 if(cd)while(cd.length<names.length)cd.push(0)
 // Negative cooldown marks a spent card for this encounter, including after death.
@@ -101,9 +114,6 @@ return function(action='',v,now=performance.now()){
   }
   if(action==='fragment'&&save.fragments[v]>0&&save.lv[v]<29){
    save.fragments[v]--;if(++save.lv[v]===29)save.xp[v]=0
-  }
-  if(action==='evolve'&&save.fragments[v]>=2&&!save.evolved[v]){
-   save.fragments[v]-=2;save.evolved[v]=true
   }
   let price=60+40*save.lv[v]
   if(action==='upgrade'&&save.lv[v]<29&&save.g>=price){save.g-=price;if(++save.lv[v]===29)save.xp[v]=0}

@@ -123,7 +123,7 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 #tasks span{font-size:12px;font-weight:700}
 </style>
 <canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><header id="mobileTop"></header><main><canvas width="1280" height="720"></canvas>
-<section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 진화명 · 속성 검색"><output></output></nav><div id="grid"></div></section></main><section id="mobilePad"></section></div>
+<section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 속성 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main><section id="mobilePad"></section></div>
 <dialog id="missions" aria-label="일일 미션">
 <h2>일일 미션</h2><small>매일 한국 시간 0시에 진행도와 보상이 초기화돼요.</small>
 <div id="tasks"></div><small id="wallet"></small>
@@ -217,7 +217,7 @@ function fusionView(){
   const n=ids.filter(a=>a===i).length
   box(x,y,182,103,n?'#13645a':'#233e5e')
   animal(i,x+43,y+87,79)
-  txt(friendName(i),x+128,y+35,17,'white',98)
+  txt(names[i],x+128,y+35,17,'white',98)
   txt(n+' / '+save.fragments[i],x+128,y+72,20,n?gold:'#acf0db')
   if(!buying)click(x,y,182,103,()=>{
    if(n<save.fragments[i]&&ids.length<10)ids.push(i)
@@ -272,7 +272,7 @@ function summonShop(){
     box(Math.cos(angle)*dist,Math.sin(angle)*dist,5,5,col)
    }
    animal(i,0,many?42:100,(many?117:255)*t)
-   txt(grades[rank(i)]+'  '+friendName(i),0,many?-73:-163,many?22:32,col,many?195:440)
+   txt(grades[rank(i)]+'  '+names[i],0,many?-73:-163,many?22:32,col,many?195:440)
    txt(duplicate?'조각 +1':'새 친구!',0,many?84:169,many?22:28,duplicate?'white':gold)
    c.restore()
   })
@@ -300,7 +300,7 @@ function summonShop(){
  })
  const weekend=clock.weekend&&save.weekend===clock.weekend?Math.min(3,save.wins):0
  txt('6성권 1장씩   ·   '+[13,39,78].map(n=>n+'판 돌파 '+(save.milestones.includes(n)?'✓':'')).join('    /    ')+'    ·    주말 3승 '+(clock.weekend?weekend+'/3':'(토·일)'),640,555,21,gold)
- txt('보스 소환권도 중복 가능  ·  중복 시 전용 조각 1개 지급  ·  덱 상세에서 강화 또는 진화',640,605,20)
+ txt('보스 소환권도 중복 가능  ·  중복 시 전용 조각 1개 지급  ·  조각으로 강화 또는 합성',640,605,20)
  btn('일반 소환권 사용  × '+save.normalTickets,300,635,365,()=>purchase('ticket'),teal,save.normalTickets>0&&!buying)
  if(save.lastDraw)btn('최근 결과',695,635,240,showResults,'#395682')
 }
@@ -397,7 +397,6 @@ async function sync(){
  const before=save?.purchase
  const next=await r.json(),now=performance.now()
  if(next.page==='result'&&page!=='result')spinAt=now
- if(a==='evolve')previewId=-1
  if(!next.partial)username=next.username||''
  if(next.partial)Object.assign(next,{save,region,notice})
  reconcile(next,now)
@@ -499,10 +498,6 @@ function crest(ctx,i,x,y,r){
  ctx.restore()
 }
 function animal(i,x,y,s,ctx=c){
- if(save?.evolved?.[i])forms.draw(ctx,i,x,y,s)
- else drawAnimal(i,x,y,s,ctx)
-}
-function drawAnimal(i,x,y,s,ctx=c){
  if(i<5)return icon(i,x,y,s,ctx)
  if(i>=firstNew){
   const img=images[6],j=i-firstNew,w=img.width/12
@@ -526,7 +521,6 @@ function drawAnimal(i,x,y,s,ctx=c){
 }
 function icon(i,x,y,s,ctx=c){ctx.drawImage(images[0],i%3*418,Math.floor(i/3)*418,418,418,x-s/2,y-s,s,s)}
 function box(x,y,w,h,color=ink,r=18){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
-const friendName=(i,evolved=save?.evolved?.[i])=>evolved?evolvedNames[i]:names[i]
 function txt(t,x,y,size=26,color='white',limit=1280){c.fillStyle=color;c.font='900 '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y,limit)}
 function click(x,y,w,h,f){buttons.push({x,y,w,h,f})}
 function fade(y,h,...colors){
@@ -639,16 +633,14 @@ const tapCanvas=e=>{const {x,y}=gamePoint(e),b=buttons.find(a=>x>=a.x&&x<=a.x+a.
 function bar(x,y,w,v,color){box(x,y,w,16,ink,8);if(v>0)box(x+3,y+3,(w-6)*v,10,color,5)}
 const sprites=new Map()
 function sprite(u,size){
- const key=u.chief?200+u.i:u.d>0?u.i+(save.evolved[u.i]?400:0):600+u.i
+ const key=u.chief?200+u.i:u.d>0?u.i:600+u.i
  if(!sprites.has(key)){
   if(sprites.size>=96)sprites.delete(sprites.keys().next().value)
   const tile=document.createElement('canvas')
   tile.width=tile.height=size
   const ctx=tile.getContext('2d')
   if(u.d<0){ctx.translate(size,0);ctx.scale(-1,1)}
-  if(u.d<0)drawAnimal(u.i,size/2,size,size,ctx)
-  else if(save.evolved[u.i])forms.draw(ctx,u.i,size/2,size,size,"body")
-  else animal(u.i,size/2,size,size,ctx)
+  animal(u.i,size/2,size,size,ctx)
   sprites.set(key,tile)
  }
  return sprites.get(key)
@@ -696,7 +688,7 @@ function drawHud(){
   const ready=(stage%2||mana>=cost[i])&&!cd[i]
   box(x,563,width-6,127,ready?'#15514d':'#182d41',18);if(ready){c.strokeStyle=colors[rank(i)];c.lineWidth=1.5;c.stroke()}
   animal(i,mid,644,61);crest(c,i,mid+32,626,14)
-  txt((i===save.leader?'★ ':'')+friendName(i),mid,578,17,i===save.leader?gold:'white',width-12)
+  txt((i===save.leader?'★ ':'')+names[i],mid,578,17,i===save.leader?gold:'white',width-12)
   txt(cd[i]===-1?'사용 완료':stage%2?'소환':cd[i]?cd[i].toFixed(1)+'초':'마나 '+cost[i],mid,666,20,gold)
   if(cd[i]!==-1)click(x,563,width-6,127,()=>send('summon',i))
  })
@@ -1220,13 +1212,13 @@ function draw(){
    animal(i,x+59,197,56)
    crest(c,i,x+98,161,16)
    roleBadge(c,i,x+19,161,15)
-   txt((save.leader===i?'★ ':'')+friendName(i),x+59,208,16,save.leader===i?gold:colors[rank(i)],111)
+   txt((save.leader===i?'★ ':'')+names[i],x+59,208,16,save.leader===i?gold:colors[rank(i)],111)
   }else txt(j<cap?'＋':'Lv.'+unlock[j],x+59,183,22,j<cap?gold:'#b3c5e1')
   if(j<cap)click(x,141,118,82,()=>{if(slotIndex===j&&i!=null)detail=i;slotIndex=j})
  }
  btn('전투 시작',1040,146,190,()=>send('start'))
  frameBox(30,585,1220,84)
- txt('★ '+friendName(save.leader)+' · '+auraText(save.leader),211,611,19,gold)
+ txt('★ '+names[save.leader]+' · '+auraText(save.leader),211,611,19,gold)
  txt('Lv.'+accountLevel(save)+'  ·  '+cap+'칸  ·  초상화를 드래그',211,644,17)
  txt(notice||(boss(stage)>=0?(finalStage(stage)?'최종 보스  ':'★ ')+names[boss(stage)]:stage%2?'각 우파루 1회 소환':'마나 최대 50'),1045,627,19,gold)
  btn('별빛 소환소'+(save.freeDay!==clock.day?'    ·    무료 1회':''),400,589,480,openShop,'#8147a2')
@@ -1267,10 +1259,6 @@ function draw(){
  const base=sprite(u,size)
  const tile=step>=0&&phase>=1&&!hit?strideFrame(base,u,step):base
  const beat=displayTime*motion[u.i].rate+u.uid
- if(u.d>0&&save.evolved[u.i]){
-  const fan=reduced.matches?0:.19*Math.sin(beat*.7)+.24*Math.sin(Math.PI*phase)
-  forms.draw(c,u.i,x,y,size,'fan',fan)
- }
  if(!reduced.matches&&playing&&u.velocity>0&&['swim','breach','slide'].includes(motion[u.i].gait)){
   c.save();c.strokeStyle='#a2f4ff';c.lineWidth=1.6
   for(let k=0;k<3;k++){
@@ -1282,7 +1270,7 @@ function draw(){
  if(hit)c.globalAlpha=1-hit*.52
  c.save();c.translate(x,y-size/2);c.rotate(angle)
  c.drawImage(tile,-tile.width/2,-tile.height/2);c.restore()
- if(!reduced.matches&&!(u.d>0&&save.evolved[u.i]))forms.wing(c,u.i,x,y,size,u.d,beat,Math.sin(phase*Math.PI))
+ if(!reduced.matches)forms.wing(c,u.i,x,y,size,u.d,beat,Math.sin(phase*Math.PI))
  if(hit)c.globalAlpha=1
  crest(c,u.i,x-46,y-size-16,14)
  bar(x-34,y-size-20,68,u.h/u.max,u.d>0?'#50efcb':'#ff799b');if(u.dot>0||u.slow>0||u.stun>0){
@@ -1431,7 +1419,7 @@ search.oninput=()=>{grid.scrollTop=0;refreshList()}
 function refreshList(){
  const q=search.value.trim()
  const ids=sortedIds.filter(i=>(grade<0||rank(i)===grade)&&(!ownedOnly||save.owned.includes(i))&&
-  (elementName(i).includes(q)||names[i].includes(q)||evolvedNames[i].replaceAll(" ","").includes(q.replaceAll(" ",""))||skill(i).includes(q)||typeName(i).replaceAll(" ","").includes(q.replaceAll(" ",""))))
+  (elementName(i).includes(q)||names[i].includes(q)||skill(i).includes(q)||typeName(i).replaceAll(" ","").includes(q.replaceAll(" ",""))))
  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===7?ownedOnly:grade===j-1))
  countLabel.textContent=ids.length+'마리'
  const offset=grid.scrollTop
@@ -1445,10 +1433,10 @@ function refreshList(){
   crest(pic.getContext("2d"),i,114,28,27)
   roleBadge(pic.getContext('2d'),i,27,116,25)
   b.style.color=colors[rank(i)]
-  if(friendName(i).length>4)b.style.fontSize='1.18cqw'
+  if(names[i].length>4)b.style.fontSize='1.18cqw'
   if(used)b.className='active'
-  const status=owned?(save.evolved[i]?'★':'')+(used?'출전 ':'')+'Lv.'+(save.lv[i]+1):'미보유'
-  b.innerHTML='<span>'+friendName(i)+'<small style="color:'+roleArt[typeName(i)][0]+'">'+typeName(i)+'</small><small>'+grades[rank(i)]+' · '+status+'</small></span>'
+  const status=owned?(used?'출전 ':'')+'Lv.'+(save.lv[i]+1):'미보유'
+  b.innerHTML='<span>'+names[i]+'<small style="color:'+roleArt[typeName(i)][0]+'">'+typeName(i)+'</small><small>'+grades[rank(i)]+' · '+status+'</small></span>'
   b.prepend(pic)
   b.onclick=()=>{detail=i}
   if(owned&&page==='deck'){
@@ -1468,35 +1456,30 @@ function roster(){
   grid.scrollTop=0
  }
  if(panel.hidden)return
- const revision=[JSON.stringify(save.evolved),save.owned,save.deck,save.lv].join('|')
+ const revision=[save.owned,save.deck,save.lv].join('|')
  if(signature!==revision){signature=revision;refreshList()}
 }
-let previewId=-1
 function inspect(i){
  buttons=[]
- const r=rank(i),l=save.lv[i],{health,attack}=stats(i,l+(save.evolved[i]?3:0)),color=colors[r]
+ const r=rank(i),l=save.lv[i],{health,attack}=stats(i,l),color=colors[r]
  const effect=effects[kind(i)]
  box(0,0,1280,720,'#091124cc',0)
  box(164,75,952,630,color,28);box(168,79,944,622,fade(79,622,'#294567','#12203d'),25)
  roleBadge(c,i,255,157,21)
  txt(grades[r]+'  ·  '+typeName(i),398,157,26,color)
  txt(elementName(i)+' 속성   ·   '+elements[favored[elementIds[i]]]+' 상대 피해 +20%',380,110,20,elementColors[elementIds[i]])
- txt((save.evolved[i]?'✦ 진화 완료':'진화 효과')+'   ·   능력치 3레벨 상승  /  행동 대기 −10%',815,110,18,gold)
- const evolved=!!save.evolved[i] !== (previewId===i)
- if(evolved)forms.draw(c,i,380,438,239,'both',reduced.matches?0:.16*Math.sin(performance.now()/350))
- else drawAnimal(i,380,438,239)
- btn(evolved?'기본 모습':'진화 미리보기',564,370,205,()=>previewId=previewId===i?-1:i)
+ animal(i,380,438,239)
  const fraction=range[i]/laneLength
  txt('사거리  ·  전장 길이의 '+(fraction*100).toFixed(1)+'%',380,467,18,'#b1defe')
  box(233,488,294,10,'#435773',5)
  box(233,488,294*fraction,10,'#5de6c7',5)
- txt(friendName(i,evolved),380,549,38,evolved?gold:color,355)
- txt((evolved?'기본형 '+names[i]+'  ·  ':'')+(save.owned.includes(i)?'보유   ·   Lv.'+(l+1):'미보유   ·   Lv.1 기준'),815,160,28,'white',445)
+ txt(names[i],380,549,38,color,355)
+ txt((save.owned.includes(i)?'보유   ·   Lv.'+(l+1):'미보유   ·   Lv.1 기준'),815,160,28,'white',445)
  ;[['공격력',attack],['체력',health],page==='deck'&&stage%2?['소환','1회']:['소환 마나',cost[i]],['사거리',range[i]]].forEach(([label,value],k)=>{
  const x=587+k%2*232,y=207+Math.floor(k/2)*84
  box(x,y,220,73,'#152746');txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
  })
- txt(skill(i)+'  ·  속도 '+speed[i],918,401,19,color)
+ txt(skill(i)+'  ·  속도 '+speed[i],815,406,24,color)
  txt(effect,815,464,21)
  txt('리더  ·  '+auraText(i),380,586,20,gold)
  if(page==='deck'&&save.owned.includes(i)){
@@ -1509,15 +1492,14 @@ function inspect(i){
   txt('+'+value+' EXP',x+86,580,18,gold)
   if(l<29&&save.food[j])click(x,529,172,72,()=>send('feed'+j,i))
  })
- btn(used?(i===save.leader?'★ 리더':'리더 지정'):(slotIndex>=save.deck.length?'출전 추가':(slotIndex+1)+'번 교체'),193,610,183,()=>{
+ btn(used?(i===save.leader?'★ 리더':'리더 지정'):(slotIndex>=save.deck.length?'출전 추가':(slotIndex+1)+'번 교체'),193,610,218,()=>{
   if(used)send('leader',i)
   else send('slot'+slotIndex,i)
   detail=-1
  },teal,i!==save.leader)
- btn('조각 강화 ('+parts+')',389,610,195,()=>send('fragment',i),teal,l<29&&parts>0)
- btn(save.evolved[i]?'진화 완료':'조각 2 · 진화',598,610,188,()=>send('evolve',i),'#824eab',parts>=2&&!save.evolved[i])
+ btn('조각 강화 ('+parts+')',425,610,260,()=>send('fragment',i),teal,l<29&&parts>0)
  const price=60+40*l
- btn(price+' G 강화',801,610,173,()=>send('upgrade',i),'#395f9b',l<29&&save.g>=price)
+ btn(price+' G 강화',700,610,266,()=>send('upgrade',i),'#395f9b',l<29&&save.g>=price)
  btn('닫기',986,610,104,()=>detail=-1)
  }else btn('닫기',681,526,270,()=>detail=-1)
 }
@@ -1574,7 +1556,7 @@ let padKey='',padStamp=0,cardButtons=[]
 function mobileControls(now){
  const overlay=detail>=0?'detail':shop?'shop':attendanceOpen?'daily':catalog&&page==='map'?'catalog':''
  const ready=page==='result'&&(reduced.matches||now-spinAt>=2100)
- const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.claimDay,save.daily?.claimed,save.daily?.day,username,ready,detail,previewId,save.evolved[detail]].join('|')
+ const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.claimDay,save.daily?.claimed,save.daily?.day,username,ready,detail].join('|')
  if(key!==padKey){
   padKey=key;cardButtons=[];padStamp=-200
   mobilePad.replaceChildren()
@@ -1594,8 +1576,7 @@ function mobileControls(now){
   sub.textContent='✦  새잎 원정대  ✦'
   title.textContent=maps[region]
   if(overlay){
-   title.textContent=({detail:friendName(detail,!!save.evolved[detail] !== (previewId===detail)),shop:'별빛 소환소',daily:'출석 보상',catalog:'친구 도감'})[overlay]
-   if(overlay==='detail')add(!!save.evolved[detail] !== (previewId===detail)?'기본 모습':'진화 미리보기',()=>previewId=previewId===detail?-1:detail,true)
+   title.textContent=({detail:names[detail],shop:'별빛 소환소',daily:'출석 보상',catalog:'친구 도감'})[overlay]
    if(overlay==='daily'&&save.claimDay!==clock.day)add('오늘 보상 받기',()=>send('checkin'),true)
    add('돌아가기',()=>{
     if(overlay==='detail')detail=-1
@@ -1622,7 +1603,7 @@ function mobileControls(now){
   }else{
    title.textContent=code(stage)+'  '+mode(stage)
    if(page==='deck'){
-    sub.textContent='★ '+friendName(save.leader)+'  ·  '+auraText(save.leader)
+    sub.textContent='★ '+names[save.leader]+'  ·  '+auraText(save.leader)
     add('전투 시작',()=>send('start'),true)
     add('지도',()=>send('area',region));add('소환소',openShop)
    }else if(page==='fight'){
@@ -1633,7 +1614,7 @@ function mobileControls(now){
      const pic=document.createElement('canvas'),label=document.createElement('span')
      pic.width=pic.height=128;animal(i,64,125,122,pic.getContext('2d'))
      crest(pic.getContext("2d"),i,104,24,21)
-     b.append(pic,label);b.title=friendName(i);cardButtons.push({i,b,label})
+     b.append(pic,label);b.title=names[i];cardButtons.push({i,b,label})
     }
     add('일시정지',()=>send('pause'),true)
    }else if(page==='pause'){
@@ -1650,7 +1631,7 @@ function mobileControls(now){
   mobileTop.firstChild.textContent=stage%2?'남은 소환  '+save.deck.filter(i=>cd[i]!==-1).length:'마나  '+Math.floor(mana)+' / 50'
   for(const {i,b,label} of cardButtons){
    b.disabled=!!cd[i]||(!(stage%2)&&mana<cost[i])
-   label.textContent=cd[i]===-1?'사용 완료':cd[i]?cd[i].toFixed(1)+'초':stage%2?friendName(i):friendName(i)+' · '+cost[i]
+   label.textContent=cd[i]===-1?'사용 완료':cd[i]?cd[i].toFixed(1)+'초':stage%2?names[i]:names[i]+' · '+cost[i]
   }
  }
 }
@@ -1667,7 +1648,6 @@ function frame(now=0){
  else if(shop)summonShop()
  else if(catalog&&page==='map')library()
  if(detail>=0&&['map','deck'].includes(page))inspect(detail)
- else previewId=-1
  }
  if(page!=='fight'||!panel.hidden)roster()
  if(portrait.matches&&connected)mobileControls(now)
