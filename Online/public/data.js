@@ -10,7 +10,7 @@ const names=['토리','포포','바오','삐유','루비'],roles=['근접','원�
  91,104,114,103,134,60,57,86,66,55,
  88,105,92,48,53,97,116,83,107,109,
  96,112,40,73
-].map(v=>84+Math.round((v-36)*20/110)),ink='#243253',teal='#087969',red='#bf4267',gold='#ffdf86'
+].map(v=>84+Math.round((v-36)*20/110)),ink='#304d39',teal='#087969',red='#bf4267',gold='#ffdf86'
 
 const leftBase=100,rightBase=1180,laneLength=rightBase-leftBase
 const code=n=>Math.floor(n/13)+1+'-'+(n%13+1), mode=n=>n%2?'섬멸전':'파괴전', total=n=>8+Math.floor(n/13)+n%3, reward=n=>80+5*n
