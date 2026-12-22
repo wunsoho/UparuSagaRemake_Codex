@@ -160,9 +160,10 @@ test('daily missions count valid actions, persist claims and reset on a new Kore
  assert.deepEqual(s.daily.count,[0,0,0])
  assert.equal(s.g,100)
 })
-test('evolution names distinguish every form while retaining original names',()=>{
+test('evolution names distinguish every form without element prefixes',()=>{
  const {names,evolvedNames}=require('./public/data')
  assert.equal(new Set([...names,...evolvedNames]).size,400)
- names.forEach((name,i)=>assert(evolvedNames[i].endsWith(' '+name)))
- assert.equal(evolvedNames[0],'새싹 토리')
+ assert.equal(evolvedNames.length,names.length)
+ assert(evolvedNames.every(n=>n&&!/^(초록|파란|빙하|푸른)/.test(n)))
+ assert.equal(evolvedNames[0],'토리나')
 })

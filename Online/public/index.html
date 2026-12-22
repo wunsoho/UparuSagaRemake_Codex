@@ -1431,7 +1431,7 @@ search.oninput=()=>{grid.scrollTop=0;refreshList()}
 function refreshList(){
  const q=search.value.trim()
  const ids=sortedIds.filter(i=>(grade<0||rank(i)===grade)&&(!ownedOnly||save.owned.includes(i))&&
-  (elementName(i).includes(q)||evolvedNames[i].replaceAll(" ","").includes(q.replaceAll(" ",""))||skill(i).includes(q)||typeName(i).replaceAll(" ","").includes(q.replaceAll(" ",""))))
+  (elementName(i).includes(q)||names[i].includes(q)||evolvedNames[i].replaceAll(" ","").includes(q.replaceAll(" ",""))||skill(i).includes(q)||typeName(i).replaceAll(" ","").includes(q.replaceAll(" ",""))))
  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===7?ownedOnly:grade===j-1))
  countLabel.textContent=ids.length+'마리'
  const offset=grid.scrollTop
@@ -1491,7 +1491,7 @@ function inspect(i){
  box(233,488,294,10,'#435773',5)
  box(233,488,294*fraction,10,'#5de6c7',5)
  txt(friendName(i,evolved),380,549,38,evolved?gold:color,355)
- txt(save.owned.includes(i)?'보유   ·   Lv.'+(l+1):'미보유   ·   Lv.1 기준',815,160,28)
+ txt((evolved?'기본형 '+names[i]+'  ·  ':'')+(save.owned.includes(i)?'보유   ·   Lv.'+(l+1):'미보유   ·   Lv.1 기준'),815,160,28,'white',445)
  ;[['공격력',attack],['체력',health],page==='deck'&&stage%2?['소환','1회']:['소환 마나',cost[i]],['사거리',range[i]]].forEach(([label,value],k)=>{
  const x=587+k%2*232,y=207+Math.floor(k/2)*84
  box(x,y,220,73,'#152746');txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
