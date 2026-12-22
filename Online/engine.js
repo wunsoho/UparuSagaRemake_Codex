@@ -10,7 +10,7 @@ while(save.lv.length<names.length)save.lv.push(0)
 let {page='title',stage=0,units=[],mana,cd,time,next,count,home,away,win,acc=0,region=0,bonus='',notice=''}=state
 economy.init(save)
 if(!save.deck.includes(save.leader))save.leader=save.deck[0]
-let payout=state.payout
+let payout=state.payout,blessed=!!state.blessed
 if(cd)while(cd.length<names.length)cd.push(0)
 // Negative cooldown marks a spent card for this encounter, including after death.
 if(stage%2&&cd&&['fight','pause'].includes(page)){
@@ -19,7 +19,7 @@ if(stage%2&&cd&&['fight','pause'].includes(page)){
 }
 // Older saves spawned the boss as the very first enemy.
 let bossSent=state.bossSent??(boss(stage)>=0&&count>0)
-function start(){bossSent=false;units=[];bonus=notice="";mana=stage%2?null:20;cd=cost.map(()=>0);time=count=acc=0;next=1;home=away=stage%2?null:600;page='fight'}
+function start(){blessed=false;bossSent=false;units=[];bonus=notice="";mana=stage%2?null:20;cd=cost.map(()=>0);time=count=acc=0;next=1;home=away=stage%2?null:600;page='fight'}
 let serial=state.serial||0
 for(const u of units)serial=Math.max(serial,u.uid??(u.uid=serial+1))
 function snapshot(){
@@ -95,8 +95,14 @@ return function(action='',v,now=performance.now()){
  }
  if(action==='start'&&['deck','result'].includes(page))start()
  if(action==='summon'&&valid&&v<names.length)summon(v)
+ if(action==='bless'&&page==='fight'&&!blessed){
+  for(const u of units)if(u.d>0&&u.h>0&&u.h<u.max){
+   u.h=Math.min(u.max,u.h+Math.ceil(u.max*.25))
+   blessed=true
+  }
+ }
  if(action==='pause'&&page==='fight')page='pause'
  if(action==='resume'&&page==='pause')page='fight'
- return {serial,bossSent,save,clock,payout,next,acc,bonus,notice,page,stage,region,units,mana,cd,time,count,home,away,win}
+ return {blessed,serial,bossSent,save,clock,payout,next,acc,bonus,notice,page,stage,region,units,mana,cd,time,count,home,away,win}
 }
 }

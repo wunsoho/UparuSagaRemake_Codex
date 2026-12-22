@@ -75,3 +75,21 @@ deckTest('deck',0)
 assert.deepEqual(deckTest('slot1',4).save.deck,[0,4,2,3])
 assert.deepEqual(deckTest('slot2',4).save.deck,[0,2,4,3])
 assert.deepEqual(deckTest('slot3',99).save.deck,[0,2,4,3])
+
+// The once-per-battle heal survives serverless reconstruction and never revives allies.
+{
+ const player={open:0,lv:[],g:0,out:4}
+ const game=engine(player)
+ game('deck',0,0);game('start',0,0)
+ const fight=game('summon',player.deck[0],0)
+ assert.equal(game('bless',0,0).blessed,false)
+ const ally=fight.units[0]
+ ally.h=1
+ const used=game('bless',0,0)
+ assert.equal(ally.h,1+Math.ceil(ally.max*.25))
+ assert(used.blessed)
+ const again=engine(player,JSON.parse(JSON.stringify(used)))('bless',0,0)
+ assert.equal(again.units[0].h,ally.h)
+ game('deck',0,0)
+ assert.equal(game('start',0,0).blessed,false)
+}

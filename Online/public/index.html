@@ -32,17 +32,41 @@ body.welcome #vista{filter:none;transform:translate(-50%,-50%)}
 main{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
  container-type:inline-size;width:min(var(--w),var(--h) * 16 / 9);aspect-ratio:16/9}
 main>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
-#turn{display:none}
-@media (any-pointer:coarse) and (orientation:portrait){
- #safe,#ghost{visibility:hidden}
- body #vista{filter:blur(9px) brightness(.42);transform:translate(-50%,-50%) scale(1.12)}
- #turn{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;
-  text-align:center;color:#fff6d5;font:16px/1.6 system-ui;padding:24px;overflow:auto;
-  background:linear-gradient(#08192755,#081927bb)}
- #turn strong{font-size:clamp(20px,6vw,30px)}
- #turn p{margin:10px 0;color:#edfafa;font-size:14px}
- #turn svg{width:84px;color:#ffdf91;margin-bottom:20px}
- #turn button{margin-top:16px;padding:12px 26px;border-radius:30px;background:#ffedbd;color:#173d39;font-weight:800}
+#mobileTop,#mobilePad{display:none}
+@media (orientation:portrait){
+ #vista,body.welcome #vista{width:max(100vw,140dvh);height:100%;transform:translate(-50%,-50%)}
+ #safe{display:grid;grid-template-rows:1fr auto 1.45fr;align-items:center;justify-items:center}
+ main{position:relative;left:auto;top:auto;transform:none;grid-row:2;width:100%;box-shadow:0 8px 28px #001c3280}
+ body.welcome main{box-shadow:none}
+ #mobileTop,#mobilePad{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff6db;font:700 clamp(13px,3.6vw,18px) system-ui;text-align:center;gap:1.3dvh;
+  width:94%;min-height:0;max-height:100%;grid-row:1}
+ #mobileTop{background:#082b36e6;border-radius:24px;width:88%;padding:2dvh 0;box-sizing:border-box}
+ #mobileTop strong{font-size:min(7vw,4.6dvh);letter-spacing:-.04em}
+ #mobileTop small{color:#ffe399}
+ #mobilePad{grid-row:3}
+ #mobilePad .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%}
+ #mobilePad button{font:inherit;padding:1.4dvh 4px;border-radius:16px;background:#113440f5;
+  box-shadow:inset 0 0 0 1px #fff3,0 3px 8px #001c3244}
+ #mobilePad .primary{background:#ffebae;color:#153d3c;grid-column:1/-1}
+ #mobilePad .cards{grid-template-columns:repeat(4,1fr)}
+ #mobilePad .cards button{font-size:min(3.1vw,1.7dvh);padding:4px 0;color:#ffe6a6}
+ #mobilePad canvas{display:block;width:min(15vw,7dvh);margin:auto}
+ #mobilePad button:disabled{opacity:.65;filter:grayscale(.85)}
+ #mobilePad button:active{transform:scale(.96)}
+ #roster{font-size:2.2cqw}
+ #grid{grid-template-columns:repeat(4,1fr)}
+ #grid button{height:12cqw}
+ #grid button small{font-size:1.8cqw}
+ #roster input{min-width:0;font-size:12px}
+}
+@media (orientation:portrait) and (min-aspect-ratio:3/4){
+ #safe{grid-template-rows:1fr auto 1.9fr}
+ #mobilePad,#mobileTop{gap:.4dvh;font-size:1.7dvh}
+ #mobilePad canvas{width:4dvh}
+ #mobilePad button{padding:.65dvh 0}
+ #mobileTop{padding:.5dvh 0}
+ #mobileTop strong{font-size:2.6dvh}
 }
 #roster{position:absolute;inset:33% 2.4% 19.5%;background:#132642f7;border-radius:1.3cqw;padding:.8cqw;color:white;font:700 1.55cqw system-ui;display:flex;flex-direction:column;gap:.8cqw}
 #roster[hidden]{display:none}#roster.all{top:15%;bottom:2%}
@@ -83,16 +107,19 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 #grid button span{min-width:0;line-height:1.15}
 #grid button small{white-space:nowrap;font-size:1.12cqw}
 #grid button canvas{width:6cqw;height:6cqw;flex-shrink:0}
+@media (orientation:portrait){
+ body.intro main{transform:translateY(19dvh);pointer-events:none}
+ body.intro #mobilePad{position:relative;align-self:end;margin-bottom:4dvh}
+ body.intro #mobileTop strong{font-size:min(10vw,6dvh)}
+ #mobilePad .cards button{border:1px solid #9bedd6a6}
+ #mobilePad .cards button:disabled{border-color:transparent}
+}
+@media (orientation:landscape){
+ body.battle #vista{transform:translate(-50%,-50%);filter:none}
+}
 </style>
-<canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><main><canvas width="1280" height="720"></canvas>
-<section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 역할 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main></div>
-<aside id="turn">
-<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="9" y="33" width="62" height="35" rx="7"/><path d="M63 47v7M20 24Q36 2 57 21M57 9v12H45"/></svg>
-<strong>휴대폰을 가로로 돌려 주세요</strong>
-<p>화면이 돌아가지 않으면<br>세로 방향 잠금을 해제해 주세요.</p>
-<button id="enterWide" hidden>가로 전체 화면으로 시작</button>
-</aside>
+<canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><header id="mobileTop"></header><main><canvas width="1280" height="720"></canvas>
+<section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 역할 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main><section id="mobilePad"></section></div>
 <dialog id="accountBox"><form id="accountForm" method="dialog">
 <h2 id="accountTitle"></h2>
 <small id="accountHint"></small>
@@ -359,7 +386,8 @@ async function sync(){
  if(!['title','map'].includes(page))attendanceOpen=false
  if(!['map','deck'].includes(page))shop=false
  failures=0;connected=true
- if(portrait.matches&&page==="fight"&&a!=="pause"&&!queue.some(([key])=>key==="pause"))send("pause")
+ if(next.blessed&&!blessed&&next.page==='fight')bloom=performance.now()
+ blessed=!!next.blessed
    }catch(err){
    if(err.name!=='AbortError'){
     buying=false;failures++
@@ -609,16 +637,14 @@ function oriented(base,angle){
 }
 const layer=document.createElement('canvas')
 layer.width=1280;layer.height=720
-let lastSnapshot,controls=[],hudStamp=0
+let blessed=false,bloom=-2000,lastSnapshot,controls=[],hudStamp=0
 function drawHud(){
  if(lastSnapshot!==units||performance.now()-hudStamp>=100){
   hudStamp=performance.now()
   const screen=c
   c=layer.getContext('2d')
-  c.fillStyle='#162843'
-  c.fillRect(0,0,1280,720)
-  scene(region,0,-55,1280,720)
-  box(0,665,1280,55,ink,0)
+  c.clearRect(0,0,1280,720)
+  if(portrait.matches)scene(region,0,-55,1280,775)
  const chief=units.find(u=>u.chief)
  const waiting=boss(stage)>=0&&simulation&&!simulation.bossSent
  const shield=stage%2===0&&(waiting||chief)
@@ -639,6 +665,10 @@ function drawHud(){
   txt((finalStage(stage)?'최종 보스  ·  ':'보스 접근 중  ·  ')+names[boss(stage)],640,176,25,gold)
  }
  if(!(stage%2)){icon(7,leftBase,510,240);icon(8,rightBase,510,240)}
+ if(portrait.matches){
+  box(30,558,1220,127,'#092236eb',24)
+  txt(stage%2?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)
+ }else{
  box(26,551,1228,150)
  if(stage%2){txt('소환 가능',137,600,23);txt(reserve+' / '+save.deck.length,137,649,32,gold)}
  else{txt('마나 '+Math.floor(mana)+' / 50',142,606);bar(57,644,170,mana/50,'#69caff')}
@@ -653,7 +683,9 @@ function drawHud(){
   if(cd[i]!==-1)click(x,563,width-6,127,()=>send('summon',i))
  })
  btn('Ⅱ',1130,590,106,()=>send('pause'))
+ if(page==='fight')btn(blessed?'축복 완료':'✦ 축복 +25%',46,148,210,()=>send('bless'),teal,canBless())
 
+ }
   controls=buttons
   c=screen
   lastSnapshot=units
@@ -1072,9 +1104,12 @@ let vistaKey=''
 function updateVista(){
  const welcome=page==='title'
  const i=welcome||page==='map'?0:region
- const key=i+':'+welcome
+ const battle=['fight','pause','result','deck','map'].includes(page)
+ const key=[i,welcome,battle,attendanceOpen].join(':')
  if(key===vistaKey)return
  vistaKey=key
+ document.body.classList.toggle('intro',welcome&&!attendanceOpen)
+ document.body.classList.toggle('battle',battle)
  document.body.classList.toggle('welcome',welcome)
  vistaCtx.drawImage(images[1],i%2*512+2,Math.floor(i/2)*512+2,508,508,0,-55,1280,775)
 }
@@ -1084,10 +1119,14 @@ function draw(){
  if(page==='area'){roadView();return}
  if(route.drag)cancelRoad()
  if(page==='map'||page==='deck')route.region=-1
- if(page==='title')c.clearRect(0,0,1280,720)
+ if(page==='title'||(!portrait.matches&&['map','deck'].includes(page)))c.clearRect(0,0,1280,720)
  else if(!['fight','pause','result'].includes(page))scene(page==='map'?0:region,0,-55,1280,720)
  if(!['title','fight','pause','result'].includes(page))box(0,665,1280,55,ink,0)
  if(page=='title'){
+ if(portrait.matches&&!attendanceOpen){
+  ;[4,1,5,0,2].forEach((i,j)=>icon(i,160+j*240,555+8*Math.sin(performance.now()/280+j),j===2?350:233))
+  return
+ }
  box(340,43,600,200,'#102f36e8',48);txt('✦   숲을 지키는 작은 친구들   ✦',640,82,26,gold)
  for(let [offset,color] of [[7,ink],[0,'#fff6c8']])txt('새잎 원정대',640,172+offset,100,color)
  ;[4,1,5,0,2].forEach((i,j)=>{let x=240+j*200;box(x-75,490,150,24,'#69471f44');icon(i,x,504+6*Math.sin(performance.now()/280+j),j==2?254:174)})
@@ -1143,6 +1182,7 @@ function draw(){
  txt('첫 승리 '+reward(stage)+' G   ·   반복 승리 '+Math.floor(reward(stage)/2)+' G   ·   보스권 '+save.tickets+'장   ·   6성권 '+save.legends+'장',640,692,21)
  }
  return}
+ c.clearRect(0,0,1280,720)
  drawHud()
  const now=performance.now(),playing=page==='fight'
  for(const u of units){
@@ -1184,6 +1224,18 @@ function draw(){
  }
  if(u.chief&&playing)bossScene(u,x,y-size*.5,phase,ground,true)
  if(phase<1&&u.aim!=null)attackFX(u,x,y-size*.5,phase,size)
+ }
+ if(playing&&now-bloom<1100){
+  const t=(now-bloom)/1100
+  c.save();c.globalAlpha=1-t*t
+  for(const u of units)if(u.d>0){
+   const x=u.shown??u.x,y=445+u.row*20
+   c.strokeStyle='#84ffd7';c.lineWidth=4
+   c.beginPath();c.ellipse(x,y,34+48*t,12+12*t,0,0,Math.PI*2);c.stroke()
+   for(let k=-2;k<=2;k++)sparkle(x+k*22,y-125*t-18*(k%2),8,'#cbff84')
+  }
+  txt('새잎의 축복  ·  아군 회복',640,252-36*t,32,'#bdffcd')
+  c.restore()
  }
  if(playing&&simulation?.ended){
   buttons=[];box(461,157,358,62);txt('전투 결과 확인 중…',640,188,23)
@@ -1451,36 +1503,98 @@ window.addEventListener('pointerup',e=>{
   if(save.deck[to]!==id)send('slot'+to,id)
  }
 })
-const portrait=matchMedia('(any-pointer:coarse) and (orientation:portrait)')
-const wideButton=document.getElementById('enterWide')
-async function lockWide(){
- try{await screen.orientation?.lock?.('landscape')}catch{}
+const portrait=matchMedia('(orientation:portrait)')
+portrait.addEventListener('change',()=>{cancelDrag();cancelRoad();lastSnapshot=null;padKey='';mobilePad.replaceChildren();mobileTop.replaceChildren()})
+const mobilePad=document.getElementById('mobilePad'),mobileTop=document.getElementById('mobileTop')
+let padKey='',padStamp=0,cardButtons=[],blessButton
+function canBless(){return !blessed&&units.some(u=>u.d>0&&u.h>0&&u.h<u.max)}
+function mobileControls(now){
+ const overlay=detail>=0?'detail':shop?'shop':attendanceOpen?'daily':catalog&&page==='map'?'catalog':''
+ const ready=page==='result'&&(reduced.matches||now-spinAt>=2100)
+ const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.claimDay,username,ready,detail].join('|')
+ if(key!==padKey){
+  padKey=key;cardButtons=[];blessButton=null;padStamp=-200
+  mobilePad.replaceChildren()
+  const title=document.createElement('strong'),sub=document.createElement('small')
+  mobileTop.replaceChildren(sub,title)
+  const actions=document.createElement('div')
+  actions.className='actions'
+  mobilePad.append(actions)
+  function add(label,fn,prime=false,parent=actions){
+   const b=document.createElement('button')
+   b.textContent=label;b.onclick=fn
+   if(prime)b.className='primary'
+   parent.append(b)
+   return b
+  }
+  const current=Math.min(save.open,77)
+  sub.textContent='✦  새잎 원정대  ✦'
+  title.textContent=maps[region]
+  if(overlay){
+   title.textContent=({detail:names[detail],shop:'별빛 소환소',daily:'출석 보상',catalog:'친구 도감'})[overlay]
+   if(overlay==='daily'&&save.claimDay!==clock.day)add('오늘 보상 받기',()=>send('checkin'),true)
+   add('돌아가기',()=>{
+    if(overlay==='detail')detail=-1
+    else if(overlay==='shop'){if(!buying){shop=false;reveal=null}}
+    else if(overlay==='daily')attendanceOpen=false
+    else catalog=false
+   },true)
+  }else if(page==='title'){
+   sub.textContent='✦  숲을 지키는 작은 친구들  ✦'
+   title.textContent='새잎 원정대'
+   add('모험 시작   ▶',()=>send('map'),true)
+   add(save.claimDay===clock.day?'출석 완료':'출석 보상',()=>attendanceOpen=true)
+   add(username?'내 계정':'로그인 · 가입',()=>account())
+  }else if(page==='map'){
+   title.textContent='월드 선택'
+   sub.textContent='Lv. '+accountLevel(save)+'   ·   '+save.g+' G'
+   add(code(current)+'  '+maps[Math.floor(current/13)]+' 이어하기',()=>send('deck',current),true)
+   add('도감',()=>catalog=true);add('소환소',openShop)
+  }else if(page==='area'){
+   const target=Math.min(current,region*13+12)
+   if(target>=region*13)add(code(target)+'  덱 편성',()=>send('deck',target),true)
+   add('월드 선택',()=>send('map'),true)
+  }else{
+   title.textContent=code(stage)+'  '+mode(stage)
+   if(page==='deck'){
+    sub.textContent='★ '+names[save.leader]+'  ·  '+auraText(save.leader)
+    add('전투 시작',()=>send('start'),true)
+    add('지도',()=>send('area',region));add('소환소',openShop)
+   }else if(page==='fight'){
+    const cards=document.createElement('div')
+    cards.className='actions cards';mobilePad.prepend(cards)
+    for(const i of save.deck){
+     const b=add('',()=>send('summon',i),false,cards)
+     const pic=document.createElement('canvas'),label=document.createElement('span')
+     pic.width=pic.height=128;animal(i,64,125,122,pic.getContext('2d'))
+     b.append(pic,label);b.title=names[i];cardButtons.push({i,b,label})
+    }
+    blessButton=add('축복',()=>send('bless'))
+    add('일시정지',()=>send('pause'))
+   }else if(page==='pause'){
+    add('계속하기',()=>send('resume'),true);add('지도',()=>send('map'),true)
+   }else if(ready){
+    const next=win&&stage<77
+    add(next?'다음 전투':'덱 편성',()=>send('deck',next?stage+1:stage),true)
+    add('재도전',()=>send('start'));add('지도',()=>send('map'))
+   }
+  }
+ }
+ if(blessButton&&now-padStamp>=100){
+  padStamp=now
+  mobileTop.firstChild.textContent=stage%2?'남은 소환  '+save.deck.filter(i=>cd[i]!==-1).length:'마나  '+Math.floor(mana)+' / 50'
+  blessButton.disabled=!canBless()
+  blessButton.textContent=blessed?'축복 사용 완료':'✦ 아군 회복 25%'
+  for(const {i,b,label} of cardButtons){
+   b.disabled=!!cd[i]||(!(stage%2)&&mana<cost[i])
+   label.textContent=cd[i]===-1?'사용 완료':cd[i]?cd[i].toFixed(1)+'초':stage%2?names[i]:names[i]+' · '+cost[i]
+  }
+ }
 }
-async function enterWide(){
- try{
-  if(document.fullscreenEnabled&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)
-   await document.documentElement.requestFullscreen({navigationUI:'hide'})
- }catch{}
- await lockWide()
- wideButton.hidden=true
-}
-if(matchMedia('(any-pointer:coarse)').matches){
- lockWide()
- wideButton.hidden=!(document.fullscreenEnabled&&screen.orientation?.lock)
- wideButton.onclick=enterWide
- canvas.addEventListener('click',enterWide,{once:true})
-}
-function onTurn(){
- if(!portrait.matches)return
- accountBox.close()
- cancelDrag()
- cancelRoad()
- if(connected&&page==='fight')send('pause')
-}
-portrait.addEventListener('change',onTurn)
+
 let lastPaint=0
 function frame(now=0){
- if(portrait.matches){if(connected)updateVista();requestAnimationFrame(frame);return}
+
  if(page!=='fight'&&!drag&&!route.drag&&!route.v&&now-lastPaint<32){requestAnimationFrame(frame);return}
  lastPaint=now
  if(connected&&page==='fight')simulate(performance.now())
@@ -1492,6 +1606,8 @@ function frame(now=0){
  if(detail>=0&&['map','deck'].includes(page))inspect(detail)
  }
  if(page!=='fight'||!panel.hidden)roster()
+ if(portrait.matches&&connected)mobileControls(now)
+ else if(padKey){padKey='';mobilePad.replaceChildren();mobileTop.replaceChildren()}
  requestAnimationFrame(frame)
 }
 async function loadArt(img){
