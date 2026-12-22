@@ -120,3 +120,43 @@ test('fusion validates selected fragments and awards exactly one next star',()=>
   assert.equal(fuse(s,recipe,0),false)
  }
 })
+test('element cycles and evolved attack interval',()=>{
+ const {affinity,elementIds}=require('./public/data')
+ assert.equal(elementIds.length,200)
+ for(const [i,j] of [[25,0],[0,1],[1,25]]){
+  assert.equal(affinity(i,j),1.2)
+  assert.equal(affinity(j,i),.9)
+ }
+ assert.equal(affinity(3,4),1.2)
+ assert.equal(affinity(4,3),1.2)
+ assert.equal(affinity(0,0),1)
+ const s={open:0,g:0,lv:[],fragments:{0:2}}
+ const run=engine(s)
+ run('deck',0,0);run('evolve',0,0);run('evolve',0,0)
+ assert.equal(s.fragments[0],0)
+ assert.equal(s.evolved[0],true)
+ run('start',0,0)
+ const b=run('summon',0,0)
+ b.units[0].x=1199
+ assert.equal(run('',0,20).units[0].wait,.9)
+})
+test('daily missions count valid actions, persist claims and reset on a new Korean day',()=>{
+ const s={open:0,g:0,lv:[]}
+ const run=engine(s)
+ run('map',0,0);run('mission',0,0)
+ assert.equal(s.g,0)
+ for(let j=0;j<5;j++){
+  run('deck',0,0);run('start',0,0)
+  run('summon',0,0);run('summon',0,0)
+  assert.equal(s.daily.count[0],j+1)
+ }
+ const result=run('map',0,0)
+ run('mission',0,0)
+ const reload=engine(s,result)
+ reload('mission',0,0)
+ assert.equal(s.g,100)
+ s.daily.day='2000-01-01'
+ reload('mission',0,0)
+ assert.deepEqual(s.daily.count,[0,0,0])
+ assert.equal(s.g,100)
+})

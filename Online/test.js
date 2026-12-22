@@ -22,6 +22,11 @@ for(let n=0;n<78;n++){
  assert.equal(save.open,n+1)
 }
 console.log('78 wins')
+assert.deepEqual(save.daily.count,[5,1,3])
+act('map')
+const beforeDaily=save.normalTickets
+act('mission',2);act('mission',2)
+assert.equal(save.normalTickets,beforeDaily+1)
 assert.equal(save.tickets,21)
 assert.equal(save.claimed.length,20)
 for(let i=15;i<30;i++)assert(save.owned.includes(i))
@@ -67,29 +72,11 @@ const dummy=(i,d,x)=>({i,d,x,h:500,max:500,p:50,wait:d>0?0:5,hit:0})
 const sim=engine({lv:[],owned:[25],deck:[25],open:0},{page:'fight',stage:0,units:[dummy(25,1,500),dummy(0,-1,650)],home:600,away:600,time:0,next:10,count:0,mana:0,cd:Array(names.length).fill(0)})
 const target=sim('',0,20).units[1]
 assert.equal(target.dotType,'fire')
-assert.equal(target.h,450)
-assert(sim('',0,520).units[1].h<450)
+assert.equal(target.h,440)
+assert(sim('',0,520).units[1].h<440)
 console.log('200 units, grade order, fire damage and boss exclusions OK')
 const deckTest=engine({lv:[],owned:[0,1,2,3,4],deck:[0,1,2,3],open:0})
 deckTest('deck',0)
 assert.deepEqual(deckTest('slot1',4).save.deck,[0,4,2,3])
 assert.deepEqual(deckTest('slot2',4).save.deck,[0,2,4,3])
 assert.deepEqual(deckTest('slot3',99).save.deck,[0,2,4,3])
-
-// The once-per-battle heal survives serverless reconstruction and never revives allies.
-{
- const player={open:0,lv:[],g:0,out:4}
- const game=engine(player)
- game('deck',0,0);game('start',0,0)
- const fight=game('summon',player.deck[0],0)
- assert.equal(game('bless',0,0).blessed,false)
- const ally=fight.units[0]
- ally.h=1
- const used=game('bless',0,0)
- assert.equal(ally.h,1+Math.ceil(ally.max*.25))
- assert(used.blessed)
- const again=engine(player,JSON.parse(JSON.stringify(used)))('bless',0,0)
- assert.equal(again.units[0].h,ally.h)
- game('deck',0,0)
- assert.equal(game('start',0,0).blessed,false)
-}

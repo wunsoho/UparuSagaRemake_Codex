@@ -52,10 +52,10 @@ http.createServer((req,res)=>{
  if(!account)res.setHeader('X-Player',id)
  result.username=account?.name||''
  res.setHeader('Content-Type','application/json');if(result.page==='fight'&&req.headers['x-frame']==='1'&&!url.searchParams.get('a')){
-  const {blessed,serial,bossSent,next,acc,units,time,mana,home,away,count,bonus,page,stage,cd}=result
+  const {serial,bossSent,next,acc,units,time,mana,home,away,count,bonus,page,stage,cd}=result
   const cooldowns={}
   for(const i of result.save.deck)cooldowns[i]=cd[i]
-  return res.end(JSON.stringify({blessed,serial,bossSent,next,acc,units,time,mana,home,away,count,bonus,page,stage,cd:cooldowns,partial:true}))
+  return res.end(JSON.stringify({serial,bossSent,next,acc,units,time,mana,home,away,count,bonus,page,stage,cd:cooldowns,partial:true}))
  }
  res.end(JSON.stringify(result))
 }).listen(Number(process.env.PORT||3000),'0.0.0.0')

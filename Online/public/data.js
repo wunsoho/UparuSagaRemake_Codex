@@ -70,6 +70,25 @@ const abilities=`도약킥:dash 빙판질주:ice 대나무방벽:guard 봄날의
 천둥사슬:bolt 영구동토:ice 세계수결계:aegis 달빛고래송:chorus`.split(/\s+/).map(x=>x.split(':'))
 abilities.push(...newFriends.map(([,name,effect])=>[name,effect]))
 const skill=i=>abilities[i][0],kind=i=>abilities[i][1]
+const elements=['불','물','자연','빛','어둠'],favored=[2,0,1,4,3]
+const elementIds=names.map((n,i)=>{
+ if(i<5)return [2,1,0,3,4][i]
+ if(/불사조|화염|용암|불여우|불도마뱀|주작|태양|지옥견|붉은|사막/.test(n)||kind(i)==='fire')return 0
+ if(/흑|그림자|박쥐|까마귀|심해|코브라|전갈|펜리르/.test(n)||kind(i)==='poison')return 4
+ if(/물|바다|고래|해룡|청룡|얼음|빙하|설표|서리|북극|상어|해마|금붕어|잉어|개구리|두꺼비|문어|돌고래|수달|산호|가오리|랍스터|꽃게|흰동가리|복어/.test(n)||['ice','wave'].includes(kind(i)))return 1
+ if(/별|달빛|금섬|황룡|유니콘|은하|천호|천룡|혜성|백호|반딧불|무지개/.test(n)||['bolt','heal','chorus'].includes(kind(i)))return 3
+ if(/숲|대지|꽃|나무|풀|사슴|거북|청록|잎|연꽃|비취/.test(n)||['thorn','aegis'].includes(kind(i)))return 2
+ return [2,0,3,4,2,1][i%6]
+})
+function affinity(i,j){
+ const a=elementIds[i],b=elementIds[j]
+ return favored[a]===b?1.2:favored[b]===a?.9:1
+}
+const missions=[
+ {label:'전투에서 친구 소환',target:5,gold:100},
+ {label:'모험 승리',target:1,gold:150},
+ {label:'전투 완료 (승패 무관)',target:3,tickets:1}
+]
 const sortedIds=names.map((_,i)=>i).sort((a,b)=>rank(a)-rank(b)||a-b)
 const support=i=>['chorus','heal','aegis'].includes(kind(i))
 const tank=i=>['thorn','guard','aegis'].includes(kind(i))
@@ -98,4 +117,4 @@ for(let i=0;i<names.length;i++){
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]
-if(typeof module!=='undefined')module.exports={typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
+if(typeof module!=='undefined')module.exports={affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}

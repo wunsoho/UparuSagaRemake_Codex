@@ -1,5 +1,5 @@
 // Shared 20 ms simulation. Only the server owns rewards and persisted state.
-function createCombat({leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
+function createCombat({affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
 const advanceGuard=[0,1,2,4,1,0]
 function guardCount(stage){return 4+Math.floor(stage/26)}
 function spawn(b,i,d,chief=false){
@@ -71,7 +71,7 @@ function tick(b){
   continue
  }
  if(!friend&&dist>range[i])u.x+=d*Math.min(dist-range[i],speed[i]*dt)
- else if(u.wait<=0){u.wait=elimination&&d>0&&save.leader%3===2?1/1.15:1;u.aim=(friend||enemy)?.x??end;u.heal=!!friend
+ else if(u.wait<=0){u.wait=elimination&&d>0&&save.leader%3===2?1/1.15:1;if(d>0&&save.evolved[i])u.wait*=.9;u.aim=(friend||enemy)?.x??end;u.heal=!!friend
  const r=rank(i),strength=multiplier(r)
  if(friend){
   const targets=k==='chorus'?units.filter(v=>v.d===d&&v.h>0&&Math.abs(v.x-x)<=range[i]):[friend]
@@ -80,14 +80,14 @@ function tick(b){
   u.strikes=(u.strikes||0)+1
   const nearby=()=>units.filter(v=>v!==enemy&&v.d!==d&&v.h>0&&Math.abs(v.x-enemy.x)<175)
   const guarded=kind(enemy.i)==='guard'||units.some(v=>v.h>0&&v.d!==d&&kind(v.i)==='aegis')
-  const hit=(v,f)=>{const dmg=Math.ceil(u.p*f*(guarded?.7:1));v.h-=dmg;v.hit=.14;return dmg}
+  const hit=(v,f)=>{const dmg=Math.ceil(u.p*f*affinity(i,v.i)*(guarded?.7:1));v.h-=dmg;v.hit=.14;return dmg}
   const critical=k==='dash'&&u.strikes===1||k==='hunt'&&enemy.h<=enemy.max/2
   const dealt=hit(enemy,critical?2:1)
   if(kind(enemy.i)==='thorn')u.h-=Math.ceil(dealt*.35)
   switch(k){
    case 'double':hit(enemy,.45);break
    case 'fire':case 'poison':
-    enemy.dotType=k;enemy.dot=k==='fire'?100:150;enemy.tick=Math.ceil(u.p*(k==='fire'?.26:.17));break
+    enemy.dotType=k;enemy.dot=k==='fire'?100:150;enemy.tick=Math.ceil(u.p*affinity(i,enemy.i)*(k==='fire'?.26:.17));break
    case 'ice':enemy.slow=50;break
    case 'stun':if(u.strikes%3===0)enemy.stun=40;break
    case 'drain':if(u.h>0)u.h=Math.min(u.max,u.h+Math.floor(u.p*.4));break
