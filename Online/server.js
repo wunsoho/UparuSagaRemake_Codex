@@ -10,7 +10,7 @@ http.createServer((req,res)=>{
  let url
  try{url=new URL(req.url,'http://game')}catch{res.writeHead(400);return res.end()}
  const p=url.pathname
- if(req.method==='GET'&&/^\/(index\.html|manifest\.webmanifest|sw\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
+ if(req.method==='GET'&&/^\/(index\.html|manifest\.webmanifest|sw\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
   const file='public'+(p==='/'?'/index.html':p)
   if(fs.existsSync(file)){
    res.setHeader('Content-Type',(p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.png')?'image/png':p.endsWith('js')?'text/javascript':'text/html')+'; charset=utf-8')

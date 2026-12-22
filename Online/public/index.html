@@ -140,7 +140,7 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 <button type="submit" id="accountSubmit"></button>
 <footer><button type="button" id="accountSwitch"></button><button type="button" id="accountClose">닫기</button></footer>
 </form></dialog>
-<script src="/data.js"></script><script src="/combat.js"></script><script>
+<script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn)
 const canvas=document.querySelector('main>canvas');let c=canvas.getContext('2d');const images=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png'].map(src=>{let a=new Image;a.src=src;return a})
 let detail=-1,catalog=false,failures=0,timer,pending=false
@@ -397,6 +397,7 @@ async function sync(){
  const before=save?.purchase
  const next=await r.json(),now=performance.now()
  if(next.page==='result'&&page!=='result')spinAt=now
+ if(a==='evolve')previewId=-1
  if(!next.partial)username=next.username||''
  if(next.partial)Object.assign(next,{save,region,notice})
  reconcile(next,now)
@@ -498,17 +499,8 @@ function crest(ctx,i,x,y,r){
  ctx.restore()
 }
 function animal(i,x,y,s,ctx=c){
- if(save?.evolved?.[i]){
-  ctx.save();ctx.translate(x,y-s*.49);ctx.scale(s,s)
-  ctx.strokeStyle=elementColors[elementIds[i]];ctx.fillStyle=ctx.strokeStyle+'77';ctx.lineWidth=.022
-  ctx.beginPath();ctx.arc(0,0,.44,0,Math.PI*2);ctx.stroke()
-  for(let k=0;k<8;k++){
-   ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(0,-.49);ctx.lineTo(.045,-.41)
-   ctx.lineTo(0,-.33);ctx.lineTo(-.045,-.41);ctx.closePath();ctx.fill();ctx.stroke()
-  }
-  ctx.restore()
- }
- drawAnimal(i,x,y,s,ctx)
+ if(save?.evolved?.[i])forms.draw(ctx,i,x,y,s)
+ else drawAnimal(i,x,y,s,ctx)
 }
 function drawAnimal(i,x,y,s,ctx=c){
  if(i<5)return icon(i,x,y,s,ctx)
@@ -525,11 +517,12 @@ function drawAnimal(i,x,y,s,ctx=c){
  if(i>=30){
  const img=images[i>=65?4:3],n=(i-30)%35,row=Math.floor(n/5),h=img.height/7
  const cols=row===5&&i>=65?6:5,w=img.width/cols,col=n%5+(cols===6?1:0)
- ctx.drawImage(img,col*w,row*h,w,h,x-s/2,y-s,s,s)
+ const trim=i>=55&&i<60?.925:1
+ ctx.drawImage(img,col*w,row*h,w,h*trim,x-s/2,y-s,s,s*trim)
  return
  }
  const j=i-5,w=images[2].width/5
- ctx.drawImage(images[2],j%5*w,Math.floor(j/5)*w,w,w,x-s/2,y-s,s,s)
+ ctx.drawImage(images[2],j%5*w,Math.floor(j/5)*w,w*.98,w*.98,x-s/2,y-s,s*.98,s*.98)
 }
 function icon(i,x,y,s,ctx=c){ctx.drawImage(images[0],i%3*418,Math.floor(i/3)*418,418,418,x-s/2,y-s,s,s)}
 function box(x,y,w,h,color=ink,r=18){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
@@ -645,40 +638,19 @@ const tapCanvas=e=>{const {x,y}=gamePoint(e),b=buttons.find(a=>x>=a.x&&x<=a.x+a.
 function bar(x,y,w,v,color){box(x,y,w,16,ink,8);if(v>0)box(x+3,y+3,(w-6)*v,10,color,5)}
 const sprites=new Map()
 function sprite(u,size){
- const key=u.chief?200+u.i:u.d>0?u.i+(save.evolved[u.i]?400:0):-1
+ const key=u.chief?200+u.i:u.d>0?u.i+(save.evolved[u.i]?400:0):600+u.i
  if(!sprites.has(key)){
+  if(sprites.size>=96)sprites.delete(sprites.keys().next().value)
   const tile=document.createElement('canvas')
   tile.width=tile.height=size
   const ctx=tile.getContext('2d')
-  if(u.chief){ctx.translate(size,0);ctx.scale(-1,1)}
-  if(key<0)icon(6,size/2,size,size,ctx)
-  else if(u.chief)drawAnimal(u.i,size/2,size,size,ctx)
+  if(u.d<0){ctx.translate(size,0);ctx.scale(-1,1)}
+  if(u.d<0)drawAnimal(u.i,size/2,size,size,ctx)
+  else if(save.evolved[u.i])forms.draw(ctx,u.i,size/2,size,size,"body")
   else animal(u.i,size/2,size,size,ctx)
   sprites.set(key,tile)
  }
  return sprites.get(key)
-}
-// Reuse small angle steps across all instances of a character.
-const rotations=new Map()
-function oriented(base,angle){
- const step=Math.round(angle*28)
- if(!step)return base
- if(!rotations.has(base)){
-  if(rotations.size>=36)rotations.delete(rotations.keys().next().value)
-  rotations.set(base,new Map())
- }
- const cache=rotations.get(base)
- if(!cache.has(step)){
-  if(cache.size>=16)cache.delete(cache.keys().next().value)
-  const tile=document.createElement('canvas')
-  tile.width=tile.height=2*Math.ceil(base.width*.7)
-  const ctx=tile.getContext('2d')
-  ctx.translate(tile.width/2,tile.height/2)
-  ctx.rotate(step/28)
-  ctx.drawImage(base,-base.width/2,-base.height/2)
-  cache.set(step,tile)
- }
- return cache.get(step)
 }
 const layer=document.createElement('canvas')
 layer.width=1280;layer.height=720
@@ -757,8 +729,17 @@ const styles=[
  ['prance',19,24,29,43,98],['flutter',17,82,95,99],['burrow',35],
  ['shuffle',9,41,60],['stalk',5,8,23,86],['swing',63]
 ]
+const speciesMoves=[
+ [/토끼|개구리|두꺼비|캥거루|토리/,'pounce'],[/치타|흑표범|스라소니|사자|범이/,'sprint'],
+ [/돌고래|범고래|일각고래|금붕어|잉어|해마|복어|흰동가리/,'breach'],
+ [/나비|꿀벌|참새|반딧불|벌새|무당벌레|박쥐/,'flutter'],[/불사조|주작|와이번|천룡|뇌조|매$/,'soar'],
+ [/순록|사슴|기린|영양|유니콘/,'prance'],[/거북|현무|나무늘보|달팽이/,'trudge'],
+ [/곰|바오|코끼리|코뿔소/,'stomp'],[/뱀|코브라/,'slither'],[/게$|전갈|랍스터/,'scuttle'],
+ [/햄스터|다람쥐|생쥐|꿀벌|날쥐/,'scurry'],[/냥|고양이|여우|구미호|루비/,'stalk'],
+ [/늑대|허스키|비글|코기|달마시안|지옥견|셰퍼드/,'bound']
+]
 const motion=names.map((_,i)=>{
- const gait=i>=firstNew?newGaits[(i-firstNew)%12]:styles.find(g=>g.includes(i))?.[0]||gaits.find(g=>g.includes(i))[0]
+ const gait=speciesMoves.find(([pattern])=>pattern.test(names[i]))?.[1]??(i>=firstNew?newGaits[(i-firstNew)%12]:styles.find(g=>g.includes(i))?.[0]||gaits.find(g=>g.includes(i))[0])
  return {gait,rate:5+speed[i]*.04+(i*13%17)*.14,stride:.8+(i*7%19)*.022,duration:330+(i*37%110)}
 })
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -806,8 +787,8 @@ function strideFrame(base,u,step){
 }
 const grounded=new Set(['stomp','peck','bound','scurry','scuttle','trudge','sprint','charge','prance','shuffle','stalk','waddle','heavy','gallop','prowl'])
 function pose(u,clock,phase,hit){
- const m=motion[u.i],g=u.d<0&&!u.chief?'flight':m.gait
- const t=clock*m.rate+(u.uid||0)*2.4
+ const m=motion[u.i],g=m.gait
+ const t=clock*m.rate+(u.uid||0)*2.4+u.i*.77
  const walk=u.velocity>0&&!u.stun
  const air=['glide','soar','flutter','flight'].includes(g)
  const stride=(g==='scurry'?31:g==='stomp'?56:g==='sprint'?68:47)*m.stride
@@ -821,7 +802,7 @@ function pose(u,clock,phase,hit){
   rise=(glide?39:28)+(glide?8:flap?4:9)*Math.sin(pulse)
   lean=glide?-.045*Math.cos(pulse):0
  }else if(g==='swim'||g==='breach'){
-  rise=13+(g==='breach'?16:6)*Math.sin(t*.53)
+  rise=10+(g==='breach'?30*Math.max(0,Math.sin(t*.53))**2:6*Math.sin(t*.53))
   lean=-.085*Math.cos(t*.53)
  }else if(!walk)rise=.9*Math.sin(t*.46)
  else if(grounded.has(g)){
@@ -836,7 +817,7 @@ function pose(u,clock,phase,hit){
  }else if(g==='hop'||g==='pounce'||g==='swing'){
   const jump=Math.min(1,Math.max(0,(f-.13)/.72))
   rise=4*jump*(1-jump)*(u.i===50?27:u.i===0?18:13)
-  reach=-3*Math.sin(a)
+  reach=-4*Math.sin(a);lean=.1*Math.sin(2*Math.PI*jump)
   dust=f>.85?1-(f-.85)/.15:0
  }else if(g==='slide'){
   rise=3*Math.max(0,Math.sin(a))**2
@@ -846,6 +827,22 @@ function pose(u,clock,phase,hit){
  }else{
   rise=1.5*Math.sin(a)
   reach=2*Math.cos(a)
+ }
+ // Shift contact, push-off and attack according to anatomy.
+ if(walk){
+  switch(g){
+   case 'stomp':rise+=3*Math.abs(Math.sin(a));reach=-2*Math.sin(2*a);break
+   case 'stalk':rise+=1.4*Math.cos(2*a);reach=3*Math.sin(a);break
+   case 'prance':rise+=5*Math.sin(a)**2;lean=-.08*Math.sin(a);break
+   case 'sprint':reach=-6*Math.sin(a);rise+=6*Math.max(0,-Math.sin(a));break
+   case 'bound':rise+=9*Math.max(0,Math.sin(a));lean=-.09*Math.cos(a);break
+   case 'slither':reach=4*Math.sin(a);lean=.1*Math.cos(a);break
+   case 'slide':reach=5*Math.sin(a);lean=-.09*Math.max(0,Math.sin(a));break
+   case 'peck':reach=4*Math.sin(2*a);lean=.11*Math.max(0,Math.cos(2*a));break
+   case 'scuttle':reach=4*Math.sin(2*a);rise+=2*Math.sin(3*a);break
+   case 'trudge':reach=-3*Math.sin(a);rise*=.4;break
+   case 'flutter':reach=4*Math.cos(t*.72);rise+=3*Math.sin(t*1.6);break
+  }
  }
  if(reduced.matches){step=-1;dust=0}
  if(phase<1){
@@ -861,7 +858,12 @@ function pose(u,clock,phase,hit){
    case 'wave':case 'stun':rise+=14*wind;lean-=.25*wind;break
    default:reach=16*thrust;lean+=.18*swing
   }
-  if(air)rise-=20*swing
+  const strike=Math.sin(Math.PI*Math.pow(phase,.78))**3
+  if(air){rise-=26*strike;reach+=19*strike;lean+=.21*wind}
+  else if(g==='stomp'||g==='trudge'){rise+=22*wind;reach+=7*strike}
+  else if(g==='sprint'||g==='stalk'||g==='bound'){reach+=26*strike;rise+=9*swing}
+  else if(g==='pounce'||g==='breach'){rise+=25*swing;lean-=.22*wind}
+  else if(g==='slither'||g==='peck'){reach+=22*strike;lean+=.19*strike}
  }
  const scale=reduced.matches?.2:m.stride
  return {step,dust,lift:rise*scale,angle:(lean-.18*hit)*scale*u.d,offset:(reach-9*hit)*scale*u.d}
@@ -1168,12 +1170,12 @@ function draw(){
  if(!['title','fight','pause','result'].includes(page))box(0,665,1280,55,ink,0)
  if(page=='title'){
  if(portrait.matches&&!attendanceOpen){
-  ;[4,1,5,0,2].forEach((i,j)=>icon(i,160+j*240,555+8*Math.sin(performance.now()/280+j),j===2?350:233))
+  ;[4,1,5,0,2].forEach((i,j)=>animal(i,160+j*240,555+8*Math.sin(performance.now()/280+j),j===2?350:233))
   return
  }
  box(340,43,600,200,'#102f36e8',48);txt('✦   숲을 지키는 작은 친구들   ✦',640,82,26,gold)
  for(let [offset,color] of [[7,ink],[0,'#fff6c8']])txt('새잎 원정대',640,172+offset,100,color)
- ;[4,1,5,0,2].forEach((i,j)=>{let x=240+j*200;box(x-75,490,150,24,'#69471f44');icon(i,x,504+6*Math.sin(performance.now()/280+j),j==2?254:174)})
+ ;[4,1,5,0,2].forEach((i,j)=>{let x=240+j*200;box(x-75,490,150,24,'#69471f44');animal(i,x,504+6*Math.sin(performance.now()/280+j),j==2?254:174)})
  attendanceButton(48,45,220)
  btn(username?'내 계정':'로그인 · 회원가입',958,45,298,()=>account(),'#38538a')
  btn('모험 시작   ▶',465,568,350,()=>send('map'))
@@ -1262,9 +1264,24 @@ function draw(){
   c.globalAlpha=1
  }
  const base=sprite(u,size)
- const tile=step>=0&&phase>=1&&!hit?strideFrame(base,u,step):oriented(base,angle)
+ const tile=step>=0&&phase>=1&&!hit?strideFrame(base,u,step):base
+ const beat=displayTime*motion[u.i].rate+u.uid
+ if(u.d>0&&save.evolved[u.i]){
+  const fan=reduced.matches?0:.19*Math.sin(beat*.7)+.24*Math.sin(Math.PI*phase)
+  forms.draw(c,u.i,x,y,size,'fan',fan)
+ }
+ if(!reduced.matches&&playing&&u.velocity>0&&['swim','breach','slide'].includes(motion[u.i].gait)){
+  c.save();c.strokeStyle='#a2f4ff';c.lineWidth=1.6
+  for(let k=0;k<3;k++){
+   const f=(beat*.12+k/3)%1
+   c.globalAlpha=1-f;c.beginPath();c.arc(x-u.d*(size*.3+34*f),y-10-22*f,2+4*f,0,7);c.stroke()
+  }
+  c.restore()
+ }
  if(hit)c.globalAlpha=1-hit*.52
- c.drawImage(tile,x-tile.width/2,y-size/2-tile.height/2)
+ c.save();c.translate(x,y-size/2);c.rotate(angle)
+ c.drawImage(tile,-tile.width/2,-tile.height/2);c.restore()
+ if(!reduced.matches&&!(u.d>0&&save.evolved[u.i]))forms.wing(c,u.i,x,y,size,u.d,beat,Math.sin(phase*Math.PI))
  if(hit)c.globalAlpha=1
  crest(c,u.i,x-46,y-size-16,14)
  bar(x-34,y-size-20,68,u.h/u.max,u.d>0?'#50efcb':'#ff799b');if(u.dot>0||u.slow>0||u.stun>0){
@@ -1453,6 +1470,7 @@ function roster(){
  const revision=[JSON.stringify(save.evolved),save.owned,save.deck,save.lv].join('|')
  if(signature!==revision){signature=revision;refreshList()}
 }
+let previewId=-1
 function inspect(i){
  buttons=[]
  const r=rank(i),l=save.lv[i],{health,attack}=stats(i,l+(save.evolved[i]?3:0)),color=colors[r]
@@ -1463,7 +1481,10 @@ function inspect(i){
  txt(grades[r]+'  ·  '+typeName(i),398,157,26,color)
  txt(elementName(i)+' 속성   ·   '+elements[favored[elementIds[i]]]+' 상대 피해 +20%',380,110,20,elementColors[elementIds[i]])
  txt((save.evolved[i]?'✦ 진화 완료':'진화 효과')+'   ·   능력치 3레벨 상승  /  행동 대기 −10%',815,110,18,gold)
- animal(i,380,447,255)
+ const evolved=!!save.evolved[i] !== (previewId===i)
+ if(evolved)forms.draw(c,i,380,438,239,'both',reduced.matches?0:.16*Math.sin(performance.now()/350))
+ else drawAnimal(i,380,438,239)
+ btn(evolved?'기본 모습':'진화 미리보기',564,370,205,()=>previewId=previewId===i?-1:i)
  const fraction=range[i]/laneLength
  txt('사거리  ·  전장 길이의 '+(fraction*100).toFixed(1)+'%',380,467,18,'#b1defe')
  box(233,488,294,10,'#435773',5)
@@ -1474,7 +1495,7 @@ function inspect(i){
  const x=587+k%2*232,y=207+Math.floor(k/2)*84
  box(x,y,220,73,'#152746');txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
  })
- txt('스킬   ·   '+skill(i)+'     이동속도 '+speed[i],815,410,24,color)
+ txt(skill(i)+'  ·  속도 '+speed[i],918,401,19,color)
  txt(effect,815,464,21)
  txt('리더  ·  '+auraText(i),380,586,20,gold)
  if(page==='deck'&&save.owned.includes(i)){
@@ -1552,7 +1573,7 @@ let padKey='',padStamp=0,cardButtons=[]
 function mobileControls(now){
  const overlay=detail>=0?'detail':shop?'shop':attendanceOpen?'daily':catalog&&page==='map'?'catalog':''
  const ready=page==='result'&&(reduced.matches||now-spinAt>=2100)
- const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.claimDay,save.daily?.claimed,save.daily?.day,username,ready,detail].join('|')
+ const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.claimDay,save.daily?.claimed,save.daily?.day,username,ready,detail,previewId,save.evolved[detail]].join('|')
  if(key!==padKey){
   padKey=key;cardButtons=[];padStamp=-200
   mobilePad.replaceChildren()
@@ -1573,6 +1594,7 @@ function mobileControls(now){
   title.textContent=maps[region]
   if(overlay){
    title.textContent=({detail:names[detail],shop:'별빛 소환소',daily:'출석 보상',catalog:'친구 도감'})[overlay]
+   if(overlay==='detail')add(!!save.evolved[detail] !== (previewId===detail)?'기본 모습':'진화 미리보기',()=>previewId=previewId===detail?-1:detail,true)
    if(overlay==='daily'&&save.claimDay!==clock.day)add('오늘 보상 받기',()=>send('checkin'),true)
    add('돌아가기',()=>{
     if(overlay==='detail')detail=-1
@@ -1644,6 +1666,7 @@ function frame(now=0){
  else if(shop)summonShop()
  else if(catalog&&page==='map')library()
  if(detail>=0&&['map','deck'].includes(page))inspect(detail)
+ else previewId=-1
  }
  if(page!=='fight'||!panel.hidden)roster()
  if(portrait.matches&&connected)mobileControls(now)
