@@ -1,0 +1,119 @@
+/* Shared enamel controls. Preserve the hit areas of densely packed combat cards. */
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #6ee9ff;outline-offset:3px}
+button:enabled{transition:transform .12s,filter .12s,box-shadow .12s}
+#hub button,dialog button,#mobilePad .actions:not(.cards) button,#mobileTop .guide,nav button{
+ --face:#fffdf1;--base:#ffe6ab;--lip:#d89850;--edge:#ae743e;--text:#613b28;
+ background:linear-gradient(180deg,#ffffff70,transparent 45%),linear-gradient(var(--face),var(--base));
+ color:var(--text);border:1px solid var(--edge);border-radius:99px;font-weight:400;
+ box-shadow:inset 0 2px #fffa,0 3px var(--lip),0 5px 6px #44251936;
+ text-shadow:0 1px #fff7;letter-spacing:-.035em;white-space:nowrap
+}
+#hub button.summon,#hub .ready button,#hub form button,#mobilePad .actions:not(.cards) .primary,
+dialog button[type=submit],nav button[aria-pressed=true],#tasks button:enabled{
+ --face:#36c9a0;--base:#068571;--lip:#006254;--edge:#165b47;--text:#fffbe0;text-shadow:0 1px 2px #154535
+}
+#hub button:disabled,dialog button:disabled:not(#tasks button),#mobilePad .actions:not(.cards) button:disabled{
+ color:#5d645a;background:#dadbc9;border-color:#a6a68f;box-shadow:inset 0 2px #fff7,0 2px #929581;cursor:default
+}
+#hub button:enabled:active,dialog button:enabled:active,#mobilePad .actions:not(.cards) button:active,nav button:active{
+ transform:translateY(3px);box-shadow:inset 0 2px 4px #53281133,0 1px var(--edge);filter:brightness(.98)
+}
+#worldTools button:nth-child(n) canvas{border:0;background:none;box-shadow:none;filter:drop-shadow(0 2px 1px #132a26);width:2.65em;height:2.65em;border-radius:0}
+#worldTools button{letter-spacing:-.04em;text-shadow:0 2px #1e4333}
+nav button{border-radius:1.1cqw;box-shadow:inset 0 0 0 .13cqw #fff9,0 .16cqw var(--lip)}
+#grid button{border-radius:1.4cqw;border-color:#b3d39977;box-shadow:inset 0 .22cqw #ffffff15,0 .2cqw #143b30}
+#grid button.active{background:linear-gradient(155deg,#347b60,#205440);box-shadow:inset 0 0 0 .16cqw #ffd672,0 .2cqw #113f32}
+#mobilePad .cards button{background:linear-gradient(#466d50,#214a3e);border-radius:14px;box-shadow:inset 0 2px #d4f9d33b,0 3px #153622}
+dialog::backdrop{background:#10281fb0;backdrop-filter:blur(4px)}
+dialog,#hub{border:3px solid #ffdf99;box-shadow:0 0 0 2px #754429,0 5px #975b31,0 18px 45px #10201773,inset 0 1px #fff8d6;border-radius:24px}
+dialog input{background:#fffbed;border:1px solid #c29c68;box-shadow:inset 0 2px 2px #71371619}
+#hub header{background:linear-gradient(#40785e,#245541);padding:9px 12px 12px 16px}
+#hub header button{width:34px;height:32px;margin:0;padding:0;font:900 25px/26px system-ui;border-radius:50%;--face:#ffac78;--base:#f87554;--lip:#b54330;--edge:#843327;--text:#64221c}
+#hub header h2{color:#fff3cd;text-shadow:0 2px #12382f;letter-spacing:-.04em}
+#tasks button{border-radius:14px;padding:12px 15px;row-gap:7px;margin-top:12px}
+#tasks button:enabled{background:linear-gradient(#fff5cb,#ffdc85);color:#573618;text-shadow:none;--lip:#b66830;--edge:#824724}
+#tasks button:disabled{background:#203e3466;box-shadow:inset 0 1px 4px #15322a44;text-shadow:none}
+#tasks progress{accent-color:#2ec58c}
+#ticketPrompt{max-width:345px;text-align:center;word-break:keep-all}
+#ticketPrompt p{font-size:15px;line-height:1.6}
+#ticketPrompt footer{gap:12px}
+#hub[data-mode=book]{background:#fff4d8;color:#553419;padding:0;width:min(94vw,424px);scrollbar-width:thin}
+#hub[data-mode=book] header{top:0;border-radius:0;padding:9px 14px 12px 20px;box-shadow:0 2px #dbac62}
+#hub[data-mode=book] h2:before{content:'✦';color:#ffde70;margin-right:8px}
+#hub[data-mode=book] #hubContent{display:grid;gap:14px;padding:14px;background:radial-gradient(#c38a3821 1px,transparent 1.5px) 0 0/11px 11px}
+#hub .exchange{position:relative;background:radial-gradient(ellipse at 20% 50%,#9953be,transparent 58%),linear-gradient(135deg,#442773,#291c51);border-radius:18px;border:2px solid #9d6132;box-shadow:inset 0 0 0 2px #ffdc91,0 3px 0 #70401824;color:#fff5df;padding:12px 16px 10px;text-align:center}
+#hub .exchange:before{content:'✦';position:absolute;top:46px;right:14px;color:#ffefac;opacity:.7;text-shadow:-36px 43px 0 #b08ad9, -150px -21px #f3c3ff}
+.wallet,.record,.offer,.milestone,.milestone>span{display:flex;align-items:center}
+.wallet{gap:5px;font-size:13px}
+.wallet span:first-child{margin-right:auto;color:#f2ddff;font-weight:700}
+.wallet b{font-size:17px}
+.jewel{display:inline-flex;vertical-align:middle;width:21px;filter:drop-shadow(0 1px 0 #fff8)}
+.jewel svg,.ticketArt svg{width:100%;display:block}
+.offer{justify-content:center;gap:12px;text-align:left;font-size:13px}
+.ticketArt{width:39%;max-width:118px;filter:drop-shadow(0 5px 4px #200e5077)}
+.offer strong{display:block;font-size:21px;letter-spacing:-.05em;margin-bottom:3px}
+.stars{color:#ffda5c;letter-spacing:1px;font-size:13px}
+#hub .exchange button{min-height:40px;margin:5px 0 4px;font-size:15px}
+#hub .exchange button .jewel{margin-right:5px}
+#hub .exchange button:disabled{background:#e7dcc5;color:#655a51}
+#hub .exchange small{font-size:12px;line-height:1.45;color:#f0e2ff;text-wrap:balance;word-break:keep-all;margin:7px 0 1px}
+.ledger{min-width:0;align-self:center}
+.record{justify-content:space-between;letter-spacing:-.04em}
+.record span{font-size:13px;font-weight:800;color:#21694a}
+.ledger progress{display:block;width:100%;height:8px;border:0;border-radius:8px;background:#e4cba2;margin:7px 0 9px;overflow:hidden}
+.ledger progress::-webkit-progress-bar{background:#e4cba2}
+.ledger progress::-webkit-progress-value{background:linear-gradient(#89de81,#33a777);border-radius:8px}
+.milestone{padding:4px 9px 6px 14px;gap:6px;margin-top:5px;min-height:36px;background:#fffdf5;border:1px solid #e5cc9c;border-radius:13px;font-size:14px;font-variant-numeric:tabular-nums}
+.milestone>b{width:26%}
+.milestone>span{gap:4px;color:#23648b}
+.milestone.ready{border-color:#efb74e;background:linear-gradient(110deg,#ffdf8e,#fff7d9 47%);box-shadow:0 2px #e4b65755}
+#hub .milestone button,.milestone .status{width:82px;margin:0 0 0 auto;justify-content:center}
+#hub .milestone button{padding:6px 10px;border-radius:11px}
+.milestone .status{font-size:12px;font-weight:700;color:#80674e}
+.milestone.done{background:#eee5cc}
+.milestone.done .status{color:#267551}
+@media(min-width:680px){
+ #hub[data-mode=book]{width:min(94vw,760px)}
+ #hub[data-mode=book] #hubContent{grid-template-columns: .95fr 1.05fr;align-items:center}
+ #hub .exchange{padding:18px}
+ .offer{flex-direction:column;gap:0;text-align:center;margin:7px 0 12px}
+ .ticketArt{width:52%;max-width:140px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #hub[data-mode=book]{width:min(95vw,750px);max-height:94dvh}
+ #hub[data-mode=book] #hubContent{grid-template-columns:.92fr 1.08fr;padding:9px;gap:10px}
+ #hub[data-mode=book] header{padding:5px 12px 8px}
+ #hub .exchange{padding:10px 13px}
+ .ticketArt{width:36%}
+ .offer{flex-direction:row;text-align:left;gap:8px;margin:2px 0 6px}
+ .milestone{min-height:31px;padding:2px 8px 4px 10px;margin-top:3px}
+ .ledger progress{margin:4px 0}
+}
+@media(prefers-reduced-motion:reduce){button:enabled{transition:none}}
+#mobilePad .secondary{grid-column:1/-1}
+#mobilePad .actions:not(.cards) canvas{display:inline-block;width:1.2em;height:1.2em;margin:0 .4em 0 0;vertical-align:-.24em}
+#hub .exchange button.summon{margin-top:9px}
+#hub button:disabled{cursor:default}
+@media (prefers-reduced-motion:no-preference){
+ dialog[open]{animation:unfold .19s ease-out}
+ @keyframes unfold{from{opacity:.35;transform:translateY(6px) scale(.985)}}
+}
+
+@font-face{font-family:Jua;src:url('/Jua.woff2') format('woff2');font-display:swap;font-weight:100 900}
+#mobileTop,#mobilePad,#worldTools button,#hub button,dialog button,dialog h2,nav button,#grid button,#mobilePad button,#mobileTop button{
+ font-family:Jua,system-ui,sans-serif;font-weight:400;letter-spacing:0
+}
+#hub header .headingBadge,.headingBadge{width:36px;height:36px;vertical-align:middle;filter:drop-shadow(0 2px 1px #16312755)}
+dialog:not(#hub) .headingBadge{float:left;margin-right:10px}
+#hub header h2{margin-right:auto}
+#hub[data-mode=book] h2:before{content:none}
+#hub .milestone button,nav button{border-radius:24px}
+#grid button{background:radial-gradient(ellipse at 50% 32%,#608f74,#214a40 80%);border-color:#b3e7ae55}
+#grid button.active{background:radial-gradient(ellipse at 50% 32%,#86ac56,#215a46 80%)}
+#mobileTop{background:linear-gradient(#427b5af7,#20503df7)}
+body.intro #mobileTop{background:none;border:none;box-shadow:none}
+body.intro #mobileTop small{background:#185844;color:#fff4b1;border:2px solid #ffdf89;border-radius:2em;padding:.25em 1em}
+body.intro #mobileTop strong{color:#fff4b1;paint-order:stroke fill;-webkit-text-stroke:.12em #185844;text-shadow:0 .09em #185844;filter:drop-shadow(0 2px #fff7cd)}
+#mobilePad .actions:not(.cards) button canvas{width:1.45em;height:1.45em;vertical-align:middle}
+#mobilePad .cards button{background:radial-gradient(ellipse at 50% 32%,#648957,#184735 80%);border:1px solid #ffde91}

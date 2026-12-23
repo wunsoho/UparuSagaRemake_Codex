@@ -38,10 +38,10 @@ test('all 20 boss stages send the guard first, warn, then spawn one boss',()=>{
   const play=engine({open:stage,lv:[],g:0,out:4})
   play('deck',stage,0)
   let b=structuredClone(play('start',0,0))
-  const guards=stage%2?require('./public/data').total(stage)-1:4+Math.floor(stage/26)
+  const guards=require('./public/data').total(stage)-1
   let warning,arrived
   for(let j=0;j<1000;j++){
-   b.home=100000
+   assert.equal(b.home,null)
    tick(b)
    if(b.count===guards&&!warning)warning=b.time
    if(!b.bossSent){
@@ -56,23 +56,37 @@ test('all 20 boss stages send the guard first, warn, then spawn one boss',()=>{
   assert.equal(b.units.filter(u=>u.chief).length,1)
  }
 })
-test('destruction stage protects the tower up to boss defeat',()=>{
- const play=engine({open:4,lv:[],g:0,out:4})
+test('boss defeat awards once but the last surviving guard blocks victory',()=>{
+ const save={open:4,lv:[],g:0}
+ const play=engine(save)
  play('deck',4,0)
- const b=structuredClone(play('start',0,0))
- summon(b,0)
- const unit=b.units[0]
- unit.x=1148
- tick(b)
- assert.equal(b.away,600)
- b.bossSent=true
- b.units.push({...unit,chief:true,d:-1,h:1})
- unit.wait=0
- assert(tick(b))
- assert.equal(b.away,600)
- unit.wait=0
- tick(b)
- assert(b.away<600)
+ const b=play('start',0,0)
+ assert.equal(b.mana,null)
+ assert.equal(b.away,null)
+ assert(summon(b,0))
+ assert(!summon(b,0))
+ for(let i=0;i<151;i++)tick(b)
+ assert(!b.ended)
+ const tickets=save.tickets
+ b.units.find(u=>u.chief).h=0
+ const resume=engine(save,b)
+ resume('',0,0)
+ const ongoing=resume('',0,20)
+ assert.equal(ongoing.page,'fight')
+ assert.equal(save.open,4)
+ assert.equal(save.tickets,tickets+1)
+ const guards=ongoing.units.filter(u=>u.d<0)
+ assert(guards.length>1)
+ for(const u of guards.slice(1))u.h=0
+ assert.equal(resume('',0,40).page,'fight')
+ guards[0].h=0
+ const result=resume('',0,60)
+ assert.equal(save.open,5)
+ assert.equal(result.page,'result')
+ assert.equal(result.win,true)
+ assert.equal(save.tickets,tickets+1)
+ resume('',0,80)
+ assert.equal(save.tickets,tickets+1)
 })
 test('one summon per type survives death and restore only in elimination',()=>{
  for(const stage of [0,1]){
@@ -94,14 +108,14 @@ test('one summon per type survives death and restore only in elimination',()=>{
 test('movement spread and ranged attack boundary',()=>{
  const {speed,leftBase,rightBase,laneLength,range}=require('./public/data')
  assert.equal(speed.length,200)
- assert.equal(Math.max(...speed),104)
- assert.equal(Math.min(...speed),84)
- assert.equal(laneLength,1080)
+ assert.equal(Math.max(...speed),83)
+ assert.equal(Math.min(...speed),67)
+ assert.equal(laneLength,1140)
  const [,b]=start()
  b.next=100
  summon(b,1)
  assert.equal(b.units[0].x,leftBase)
- for(let j=0;j<500 && b.away===600;j++)tick(b)
+ for(let j=0;j<750 && b.away===600;j++)tick(b)
  assert(b.away<600)
  assert.equal(rightBase-b.units[0].x,range[1])
 })
@@ -137,9 +151,10 @@ test('mana follows account XP, caps at 50 and supports every starter draw',()=>{
   assert.equal(restored.mana,expected)
  }
 })
-test('all 39 elimination stages deploy the whole formation at time zero without repeat spawns',()=>{
+test('all elimination stages deploy the whole formation at time zero without repeat spawns',()=>{
  const {total,boss}=require('./public/data')
- for(let stage=1;stage<78;stage+=2){
+ for(let stage=0;stage<78;stage++){
+  if(stage%2===0&&boss(stage)<0)continue
   const play=engine({open:stage,lv:[],g:0})
   play('deck',stage,0)
   const b=structuredClone(play('start',0,0))
@@ -179,4 +194,56 @@ test('launch clears the previous screen before combat advances and keeps permane
   assert.equal(opened.notice,'')
   assert.deepEqual(opened.save,saved)
  }
+})
+
+test('destruction mana starts at 20, regenerates per battle second and respects the level cap',()=>{
+ for(const [leader,rate] of [[0,2],[2,2.3]]){
+  const [,b]=start()
+  assert.equal(b.mana,20)
+  b.save.leader=leader
+  b.next=100
+  for(let i=0;i<50;i++)tick(b)
+  assert(Math.abs(b.mana-20-rate)<1e-8)
+  for(let i=0;i<200;i++)tick(b)
+  assert.equal(b.mana,30)
+ }
+})
+
+test('clearing the opening formation cannot win before the final boss enters',()=>{
+ const play=engine({open:12,lv:[],g:0})
+ play('deck',12,0)
+ const b=play('start',0,0)
+ for(const u of b.units)u.h=0
+ for(let i=0;i<149;i++)tick(b)
+ assert.equal(b.ended,false)
+ assert.equal(b.units.length,0)
+ tick(b)
+ assert.equal(b.units.length,1)
+ assert(b.units[0].chief)
+ b.units[0].h=0
+ tick(b)
+ assert(b.ended&&b.won)
+})
+
+test('boss walks slowly from entry with or without a target and counters ranged attacks',()=>{
+ const {speed,rightBase}=require('./public/data')
+ const play=engine({open:12,lv:[],g:0})
+ play('deck',12,0)
+ const b=play('start',0,0)
+ b.units.length=0
+ for(let j=0;j<150;j++)tick(b)
+ const chief=b.units[0],origin=chief.x
+ assert(origin<rightBase-40)
+ const pace=speed[chief.i]*.35
+ for(let j=0;j<50;j++)tick(b)
+ assert(Math.abs(origin-chief.x-pace)<1e-8)
+ assert(summon(b,1))
+ const ally=b.units[1],startX=ally.x
+ ally.h=ally.max=chief.h=chief.max=100000
+ for(let j=0;j<50;j++)tick(b)
+ assert(Math.abs(origin-chief.x-2*pace)<1e-8)
+ assert(Math.abs(ally.x-startX-speed[1])<1e-8)
+ for(let j=0;j<1500&&!chief.strikes;j++)tick(b)
+ assert(ally.h<ally.max)
+ assert(chief.x>640)
 })

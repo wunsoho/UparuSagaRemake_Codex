@@ -1,11 +1,12 @@
 // Shared 20 ms simulation. Only the server owns rewards and persisted state.
-function createCombat({manaCap,affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
+function createCombat({isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
+const bossPace=.35
 const advanceGuard=[0,1,2,4,1,0]
-function guardCount(stage){return stage%2?total(stage)-1:4+Math.floor(stage/26)}
+function guardCount(stage){return total(stage)-1}
 function regular(stage,index){return [0,1,0,2,4,1,0,4,2,1][(index+Math.floor(stage/13))%10]}
 function deploy(b){
  const {stage}=b
- if(!(stage%2))return
+ if(!(isElimination(stage)))return
  const hasBoss=boss(stage)>=0
  const guards=hasBoss?4+Math.floor(stage/26):0
  const amount=total(stage)-Number(hasBoss)
@@ -24,7 +25,7 @@ function unitStats({save,stage},i,d,chief=false){
  const {health,attack}=stats(i,level)
  const aura=d>0?save.leader%3:-1
  const final=chief&&finalStage(stage)
- const wave=d<0&&stage%2&&!chief
+ const wave=d<0&&isElimination(stage)&&!chief
  const max=Math.floor(health*(wave?.65:1)*(final?1.8:chief?1.2:aura===1?1.2:1))
  const p=Math.floor(attack*(wave?Math.min(.6,.30+(stage-1)*.005):1)*(final?.42:chief?.32:aura===0?1.15:1))
  return {max,p}
@@ -32,7 +33,7 @@ function unitStats({save,stage},i,d,chief=false){
 function spawn(b,i,d,chief=false){
  const {units}=b
  const {max,p}=unitStats(b,i,d,chief)
- units.push({uid:++b.serial,chief,i,d,x:d>0?leftBase:rightBase,h:max,max,p,wait:0,hit:0,row:units.length%3})
+ units.push({uid:++b.serial,chief,i,d,x:d>0?leftBase:rightBase-(chief?40:0),h:max,max,p,wait:0,hit:0,row:units.length%3})
  if(chief)units[units.length-1].arrived=b.time
 }
 function assist(b,ally){
@@ -47,7 +48,7 @@ function assist(b,ally){
 function summon(b,i){
  const {save,cd}=b
  if(!Number.isInteger(i)||!save.deck.includes(i)||cd[i]!==0)return false
- if(b.stage%2)cd[i]=-1
+ if(isElimination(b.stage))cd[i]=-1
  else{
   if(b.mana<cost[i])return false
   b.mana-=cost[i]
@@ -59,29 +60,22 @@ function summon(b,i){
 function tick(b){
  const {stage,units,save,cd}=b
  let {time,mana,next,count,home,away}=b
- const elimination=stage%2===1
- time+=.02
- if(!elimination)mana=Math.min(manaCap(save),mana+.065*(save.leader%3===2?1.15:1))
+ const elimination=isElimination(stage)
+ const seconds=.02
+ time+=seconds
+ if(!elimination)mana=Math.min(manaCap(save),Math.round((mana+seconds*2*(save.leader%3===2?1.15:1))*1000)/1000)
  for(const i of save.deck)if(cd[i]>0)cd[i]=Math.max(0,cd[i]-.02)
  const bossId=boss(stage)
- if(time>=next&&(stage%2===0||count<total(stage))){
-  let delay=4.3-stage*.012
-  if(bossId>=0&&!b.bossSent){
-   const guards=guardCount(stage)
-   if(count<guards){
-    spawn(b,advanceGuard[count]??regular(stage,count+1),-1)
-    delay=count+1===guards?3:2.6
-   }else{
-    spawn(b,bossId,-1,true)
-    b.bossSent=true
-   }
-  }else{
-   spawn(b,regular(stage,count),-1)
+ if(time>=next){
+  if(!elimination){
+   spawn(b,regular(stage,count++),-1)
+   next=time+4.3-stage*.012
+  }else if(bossId>=0&&!b.bossSent){
+   spawn(b,bossId,-1,true)
+   b.bossSent=true
+   count++
   }
-  count++
-  next=time+delay
  }
- const shield=bossId>=0&&(!b.bossSent||units.some(u=>u.chief))
  for(let u of units){
  if(u.h<=0)continue
  let {i,d,x}=u,end=d>0?rightBase:leftBase,dist=elimination?Infinity:Math.abs(end-x),enemy,friend
@@ -96,11 +90,12 @@ function tick(b){
  let gap=Math.abs(x-v.x)
  if(v.d!=d&&gap<=dist){enemy=v;dist=gap}
  if(healer&&v.d==d&&v!=u&&gap<=range[i]&&v.h<v.max&&(!friend||friend.h>v.h))friend=v}
+ const step=speed[i]*dt*(u.chief?bossPace:1)
  if(elimination&&!enemy&&!friend){
-  u.x+=d*Math.min(Math.abs(end-x),speed[i]*dt)
+  u.x+=d*Math.min(Math.abs(end-x),step)
   continue
  }
- if(!friend&&dist>range[i])u.x+=d*Math.min(dist-range[i],speed[i]*dt)
+ if(!friend&&dist>range[i])u.x+=d*Math.min(dist-range[i],step)
  else if(u.wait<=0){u.wait=elimination&&d>0&&save.leader%3===2?1/1.15:1;u.aim=(friend||enemy)?.x??end;u.heal=!!friend
  const r=rank(i),strength=multiplier(r)
  if(friend){
@@ -128,24 +123,23 @@ function tick(b){
   }
  }
  else if(d<0)home=Math.max(0,home-u.p)
- else if(stage%2==0&&!shield)away=Math.max(0,away-u.p)}
+ else if(!elimination)away=Math.max(0,away-u.p)}
  }
 
  b.time=time;b.mana=mana;b.next=next;b.count=count;b.home=home;b.away=away
- let alive=0,defeated=false,enemies=0,chief=false
+ let alive=0,defeated=false,enemies=0
  for(const u of units){
   if(u.h<=0){if(u.chief)defeated=true;continue}
   units[alive++]=u
   if(u.d<0)enemies++
-  if(u.chief)chief=true
  }
  units.length=alive
  if(elimination){
   const exhausted=alive===enemies&&save.deck.every(i=>cd[i]===-1)
-  b.won=count===total(stage)&&enemies===0
+  b.won=enemies===0&&(bossId>=0?b.bossSent:count===total(stage))
   b.ended=b.won||exhausted
  }else{
-  b.won=home>0&&!away&&!chief&&(bossId<0||b.bossSent)
+  b.won=home>0&&!away
   b.ended=!home||b.won
  }
  return defeated

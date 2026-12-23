@@ -138,8 +138,6 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 #mobilePad button,dialog button,nav button{
  border:2px solid #fff2c7;color:#364c28;background:linear-gradient(#fffbdf,#ffdf9e);
  box-shadow:inset 0 2px #fffefa,0 3px #996433,0 5px 7px #3c2a1833;font-weight:800}
-#mobilePad .primary,dialog [type=submit],nav button[aria-pressed=true]{
- background:linear-gradient(#ddff9e,#92d973);border-color:#f6ffd6;color:#204626;box-shadow:inset 0 2px white,0 3px #407343}
 #mobilePad .cards button{background:#315c41;box-shadow:inset 0 2px #ffffff25,0 3px #233e31}
 #grid button{border:1px solid #fff6bd52;background:linear-gradient(155deg,#476e4b,#294b38)}
 #grid button.active{background:#286650;box-shadow:inset 0 0 0 .18cqw #ffe186}
@@ -185,9 +183,12 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
 #mobileTop #worldTools button:last-of-type{width:19%}
 #mobileTop #worldTools button[data-alert]::after{right:18%}
 </style>
+<link rel="preload" href="/Jua.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/storybook.css">
 <canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><header id="mobileTop"></header><main><canvas width="1280" height="720"></canvas>
 <section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 속성 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main><section id="mobilePad"></section></div>
-<dialog id="hub"><header><h2 id="hubTitle"></h2><button onclick="hub.close()">닫기</button></header><div id="hubContent"></div></dialog>
+<dialog id="ticketPrompt" aria-labelledby="ticketTitle"><h2 id="ticketTitle"></h2><p></p><footer><button autofocus onclick="this.closest('dialog').close()">취소</button><button type="submit"></button></footer></dialog>
+<dialog id="hub" aria-labelledby="hubTitle"><header><h2 id="hubTitle"></h2><button aria-label="닫기" onclick="hub.close()">×</button></header><div id="hubContent"></div></dialog>
 <dialog id="missions"  aria-label="일일 미션">
 <h2>일일 미션</h2><small>매일 한국 시간 0시에 진행도와 보상이 초기화돼요.</small>
 <div id="tasks"></div><small id="wallet"></small>
@@ -239,6 +240,7 @@ function attendanceView(){
  const idx=(save.checkins-(claimed?1:0))%clock.gifts.length
  box(0,0,1280,720,'#284c39ea',0)
  frameBox(40,78,1200,564,'#f3d38d')
+ drawEmblem('gift',458,140,68)
  txt('7일 출석 보상',640,143,44,gold)
  btn('닫기',1062,101,144,()=>attendanceOpen=false,'#395682')
  txt('한국 시간 자정에 갱신됩니다. 하루를 쉬어도 다음 순서부터 이어져요.',640,209,23)
@@ -249,8 +251,7 @@ function attendanceView(){
   if(gift.gold){
    prizeIcon(gift,x+77,338)
   }else{
-   box(x+34,315,86,49,'#7ce9cc',7)
-   txt('★',x+77,340,29,ink)
+   drawEmblem('ticket',x+77,339,78)
   }
   txt(gift.gold?gift.gold+' G':'일반권 '+gift.tickets+'장',x+77,393,22,gift.gold?gold:'#85ffdb')
   txt(done?'수령 완료':j===idx?'오늘':'예정',x+77,430,17)
@@ -267,6 +268,7 @@ function fusionView(){
  const available=j=>sortedIds.filter(i=>rank(i)===j&&save.fragments[i]>0)
  const stock=j=>available(j).reduce((n,i)=>n+save.fragments[i],0)
  const items=available(r),pages=Math.max(1,Math.ceil(items.length/12))
+ drawEmblem('combine',530,54,50)
  txt('조각 합성',640,55,32,gold)
  txt('같은 등급 조각 10개로 다음 등급 1마리를 무작위로 얻어요. 보유 우파루는 유지되며 중복은 조각 1개로 지급돼요.',640,116,19)
  for(let j=0;j<5;j++){
@@ -421,6 +423,7 @@ function balances(x,y){
 function summonShop(){
  buttons=[]
  meadow()
+ drawEmblem('magic',56,54,63)
  txt('별빛 소환소',172,56,36,gold)
  balances(963,54)
  btn('닫기',1110,23,130,()=>{shop=false;reveal=null},'#395682',!buying)
@@ -522,8 +525,14 @@ function summonShop(){
  ]
  offers.forEach(([id,label,price,available,desc],j)=>{
   const x=40+j%2*610,y=108+140*Math.floor(j/2)
-  frameBox(x,y,590,128,j===5?gold:'#f8d493')
-  animal([5,0,10,22,16,100][j],x+63,y+109,103)
+  const tint=['#379b80','#468ec4','#457ab1','#aa65b4','#bd644c','#9051c2'][j]
+  frameBox(x,y,590,128,j===5?gold:'#f8d493',tint,'#193e40',28)
+  const halo=c.createRadialGradient(x+70,y+63,6,x+70,y+63,73)
+  halo.addColorStop(0,'#fffdda');halo.addColorStop(1,'#ffeb8700')
+  box(x+4,y+3,145,122,halo,28)
+  animal([5,0,10,22,16,100][j],x+68,y+112,103)
+  drawEmblem(['gift','leaf','magic','combine','crown','ticket'][j],x+111,y+91,46)
+  sparkle(x+24,y+27,8,'#fff5ab')
   txt(label,x+237,y+40,26,j===5?gold:'white')
   txt(desc,x+349,y+99,18,'#fff4d0')
   btn(price,x+359,y+8,214,()=>purchase(id),j>=3?'#7f50ac':teal,available&&!buying)
@@ -534,7 +543,7 @@ function summonShop(){
  btn('일반 소환권 사용  × '+save.normalTickets,457,635,365,()=>purchase('ticket'),teal,save.normalTickets>0&&!buying)
 }
 
-const combat=createCombat({manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
+const combat=createCombat({isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
 let simulation=null,stamp=0,displayTime=0,received=0,poll=null
 const horizon=4000
 // Use the server's exact combat rules, but never grant rewards on the client.
@@ -779,7 +788,7 @@ function animal(i,x,y,s,ctx=c){
 }
 function icon(i,x,y,s,ctx=c){ctx.drawImage(images[0],i%3*418,Math.floor(i/3)*418,418,418,x-s/2,y-s,s,s)}
 function box(x,y,w,h,color=ink,r=18){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
-function txt(t,x,y,size=26,color='white',limit=1280){c.fillStyle=color;c.font='900 '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y,limit)}
+function txt(t,x,y,size=26,color='white',limit=1280){c.fillStyle=color;c.font='900 '+size+'px Jua,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y,limit)}
 function click(x,y,w,h,f){buttons.push({x,y,w,h,f})}
 function fade(y,h,...colors){
  const g=c.createLinearGradient(0,y,0,y+h)
@@ -796,7 +805,8 @@ function blossom(x,y,r){
  c.fill();c.fillStyle='#ffad41';c.beginPath();c.arc(x,y,r*.67,0,7);c.fill()
 }
 function meadow(){
- box(0,0,1280,720,fade(0,720,'#396848','#537e50','#32523b'),0)
+ scene(0,0,0,1280,720)
+ box(0,0,1280,720,fade(0,720,'#15392ef2','#27533daa','#123f32f5'),0)
  for(let j=0;j<42;j++){
   const x=(j*387)%1280,y=106+(j*139)%596
   c.fillStyle='#fbffd214';c.beginPath();c.arc(x,y,12+j%5*9,0,7);c.fill()
@@ -829,6 +839,9 @@ for(const event of ['pointerup','pointercancel','pointerleave'])window.addEventL
 canvas.onpointerleave=()=>pointer.x=-1
 const over=(x,y,w,h)=>pointer.x>=x&&pointer.x<x+w&&pointer.y>=y&&pointer.y<y+h
 const glyphs={
+ guide:'M12 2a10 10 0 1 0 .01 0 M12 11v6 M12 7v.5',
+ ticket:'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M16 6v2m0 3v2m0 3v2 M7 12h5m-2.5-2.5v5',
+ combine:'M12 2l6 6-6 6-6-6Z M5 11l-3 4 6 6 4-4 4 4 6-6-3-4',
  tasks:'M8 5H4V22H20V5H16 M8 3H16V7H8Z M8 14L11 17L16 11',
  gift:'M3 10h18V6H3z M5 10v11h14V10 M12 6v15 M12 6C0 6 7 -4 12 6C17 -4 24 6 12 6',
  user:'M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',
@@ -844,22 +857,112 @@ const glyphs={
  leaf:'M4 20Q1 5 21 3Q21 22 4 20L15 9 M10 14v-4'
 }
 for(const k in glyphs)glyphs[k]=new Path2D(glyphs[k])
+// Draw the same illustrated emblems on canvas and in accessible DOM controls.
+const emblems=new Map()
+function menuArt(name){
+ if(emblems.has(name))return emblems.get(name)
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=144
+ const g=tile.getContext('2d')
+ g.scale(6,6);g.lineJoin=g.lineCap='round'
+ function paint(path,a,b=a,line='#733d27'){
+  const p=new Path2D(path),fill=g.createLinearGradient(3,4,8,22)
+  fill.addColorStop(0,a);fill.addColorStop(1,b)
+  if(line){g.strokeStyle=line;g.lineWidth=1.65;g.stroke(p)}
+  g.fillStyle=fill;g.fill(p)
+ }
+ const star='M12 1L15 8L23 9L17 15L19 22L12 18L5 22L7 15L1 9L9 8Z'
+ const leaf='M12 21Q13 4 2 6Q0 16 12 15Q22 16 22 2Q9 1 12 15'
+ const gold='#ffb429',white='#fffbd5'
+ switch(name){
+ case 'sword':
+  paint('M5 16L17 3L23 1L21 8L9 19Z',white,'#65c4ef','#254072')
+  paint('M8 17L21 4L10 18Z','#79bfee','#357caf',null)
+  paint('M1 20L6 15L9 18L4 23Z','#ed975a','#9b4838')
+  paint('M2 13L5 10L14 19L11 22Z',white,gold)
+  break
+ case 'map':
+  paint('M2 6L9 3L15 6L22 3V18L15 21L9 18L2 21Z',white,gold)
+  paint('M9 3L15 6V21L9 18Z','#fff0aa','#e79b41',null)
+  paint('M16 14Q6 4 16 3Q26 4 16 14','#ffab74','#c03639')
+  paint('M14 7A2 2 0 1 0 18 7A2 2 0 1 0 14 7',white,white,null)
+  break
+ case 'magic':
+  paint('M2 21L14 8L17 11L4 23Z','#ffc2ff','#9650ec','#512568')
+  g.translate(6,0);g.scale(.76,.76);paint(star,white,gold)
+  paint('M12 6L14 11L18 12L13 14L12 18L10 14L6 12L10 11Z','#ff98e4','#bc36ce',null)
+  break
+ case 'tasks':
+  paint('M4 4H20V22H4Z',gold,'#cf6836')
+  paint('M6 6H18V20H6Z',white,'#ffda91',null)
+  paint('M9 3Q12 -1 15 3L16 6H8Z',white,gold)
+  paint('M7 13L9 11L11 14L16 9L18 11L11 18Z','#adff7a','#168655','#195636')
+  break
+ case 'book':case 'guide':
+  paint('M2 4Q7 2 12 6Q18 2 22 4V21Q17 19 12 22Q6 19 2 21Z','#73e9b9','#138075','#134e49')
+  paint('M4 3Q7 2 12 5Q17 2 20 3V18Q16 17 12 20Q8 17 4 18Z',white,'#ffc865')
+  paint('M14 5L17 4V14L15 12L14 14Z','#ff8984','#e04735',null)
+  g.translate(4,7);g.scale(.31,.4);paint(leaf,'#92df42','#268d41')
+  break
+ case 'user':
+  paint('M2 21C2 10 22 10 22 21Q12 24 2 21','#93edff','#4387e0','#263c76')
+  paint('M6 9C6 1 18 1 18 9S6 17 6 9',white,'#ffae69')
+  break
+ case 'gift':
+  paint('M12 9C-4 6 7 -4 12 7C17 -4 28 6 12 9','#ff96a1','#d63349')
+  paint('M4 9H20V22H4Z',white,gold)
+  paint('M2 8H22V12H2Z',white,gold)
+  paint('M10 8H14V22H10Z','#ff8188','#dc2647',null)
+  break
+ case 'ticket':
+  g.translate(-2,4);g.rotate(-.3)
+  paint('M2 5H22V10Q18 12 22 14V19H2V14Q6 12 2 10Z',white,gold)
+  paint('M5 7H19V17H5Z','#da8aff','#8336cf',null)
+  g.translate(7,7);g.scale(.42,.42);paint(star,white,gold)
+  break
+ case 'combine':
+  paint('M12 2l6 6-6 6-6-6Z M5 11l-3 4 6 6 4-4 4 4 6-6-3-4Z','#f1dcff','#9351e7','#592a8e')
+  paint('M12 3L12 11L8 8Z M5 12L8 19L3 15Z M19 12L21 15L16 19Z',white,'#cabfff',null)
+  break
+ case 'leaf':
+  paint(leaf,'#edff76','#58c229','#265824')
+  paint('M12 15Q15 7 20 5Z M11 14L4 8Q10 10 11 14',white,white,null)
+  break
+ case 'crown':
+  paint('M4 20L1 6L8 11L12 2L16 11L23 6L20 20Z',white,gold)
+  paint('M12 10L15 14L12 18L9 14Z','#ffbaba','#dc294b')
+  break
+ default:return null
+ }
+ emblems.set(name,tile)
+ return tile
+}
+function drawEmblem(key,x,y,size){
+ const pic=menuArt(key)
+ if(pic)c.drawImage(pic,x-size/2,y-size/2,size,size)
+}
+function decorateBadge(canvas,key){
+ const ctx=canvas.getContext('2d'),pic=menuArt(key)
+ if(pic)ctx.drawImage(pic,0,0,canvas.width,canvas.height)
+ else if(glyphs[key]){
+  ctx.scale(canvas.width/24,canvas.height/24);ctx.strokeStyle='#704431'
+  ctx.lineWidth=3;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(glyphs[key])
+ }
+}
 // One set of accessible controls, moved into the portrait header on narrow screens.
 const worldTools=document.createElement('div')
 worldTools.id='worldTools'
 worldTools.hidden=true
 const worldMenu=[
- ['magic','소환소',openShop,'#8b4980'],
- ['tasks','일일 미션',openMissions,'#9b512a'],
- ['book','도감',()=>catalog=true,'#366246'],
- ['user','프로필·친구',()=>community(),'#36577d']
+ ['magic','소환소',openShop],
+ ['tasks','일일 미션',openMissions],
+ ['book','도감',()=>catalog=true],
+ ['user','프로필·친구',()=>community()]
 ]
-const worldButtons=worldMenu.map(([key,label,open,color])=>{
+const worldButtons=worldMenu.map(([key,label,open])=>{
  const button=document.createElement('button'),icon=document.createElement('canvas')
  icon.width=icon.height=72
- const ctx=icon.getContext('2d')
- ctx.translate(10,10);ctx.scale(52/24,52/24)
- ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(glyphs[key])
+ decorateBadge(icon,key)
  button.append(icon,label);button.onclick=open
  worldTools.append(button)
  return button
@@ -904,47 +1007,77 @@ function glyph(name,x,y,size,color){
  c.strokeStyle=color;c.lineWidth=name==='pause'?4:2;c.lineCap=c.lineJoin='round'
  c.stroke(glyphs[name]);c.restore()
 }
+// Top, base, bevel, outline and lettering. Only the face moves on press.
+const enamel={
+ cream:['#fffdf1','#ffe6ab','#e9ad62','#955631','#613b28'],
+ mint:['#36c9a0','#068571','#006254','#144e41','#fffbe0'],
+ berry:['#ff9274','#e54d48','#ba4240','#832f2e','#fff7de'],
+ magic:['#b587ef','#7743bd','#5b358b','#472365','#fff8e1'],
+ quiet:['#e4e5da','#c4cbc2','#9fa79d','#677369','#556056']
+}
+const actionIcons={
+ '전투 시작':'sword','다음 전투':'sword','덱 편성':'book','리더 지정':'crown','월드 선택':'map','모험 시작':'leaf','로그인 · 가입':'user','오늘 보상 받기':'gift','최종 보스':'crown','뒤로':'back','닫기':'close','Ⅱ':'pause','소환소':'magic','도감':'book','지도':'map',
+ '재도전':'retry','내 계정':'user','로그인 · 회원가입':'user','출석 보상':'gift','출석 완료':'check',
+ '소환소로 이동':'magic','속성 설명':'guide','무료 소환':'magic','오늘 완료':'check','조각 합성':'combine',
+ '전설 교환':'ticket','보상 · 교환':'gift','친구 지원':'user','이전':'back','다음':'arrow','자동 선택':'check'
+}
 function btn(t,x,y,w,f,col=teal,enabled=true){
  if(!enabled)f=null
  const label=t.replace('‹ ','').replace('   ▶','').replace(' !','')
- const prime=/모험 시작|전투 시작|다음 전투|오늘 보상 받기|계속하기|^확인$|덱 편성/.test(label)
- const key=({'뒤로':'back','닫기':'close','Ⅱ':'pause','소환소':'magic','도감':'book','지도':'map','재도전':'retry','내 계정':'user','로그인 · 회원가입':'user','출석 보상':'gift','출석 완료':'check'})[label]||(label.startsWith('별빛')?'magic':null)
+ const hero=label==='모험 시작'
+ const prime=hero||/전투 시작|다음 전투|오늘 보상 받기|계속하기|^확인$|덱 편성|무료 소환|1마리 합성/.test(label)
+ const key=actionIcons[label]||(label.includes('조각 강화')?'combine':label.startsWith('별빛')?'magic':label.includes(' G')?'coin':/사용|소환권/.test(label)?'ticket':null)
  const hover=f&&over(x,y,w,64),pressed=hover&&pointer.down
  const hitX=x,hitW=w
- const hero=label==='모험 시작',h=hero?66:prime?50:43
- const inset=Math.min(w*.09,Math.max(0,(w-label.length*19-(key?54:prime?65:24))/2))
+ const single=key==='pause'||(key==='close'&&w<115)
+ const h=hero?66:prime?50:43
+ const inset=single?(w-h)/2:Math.min(w*.09,Math.max(0,(w-label.length*19-(key?54:prime?65:24))/2))
  x+=inset;w-=2*inset
- const cy=y+32+(pressed?2:hover?-1:0)
- const tones=!f?['#ecedd9','#b7c2a6','#718062']:prime?['#edffae','#99db64','#43753a']:
-  key?['#fffce4','#ffdf9b','#a76b39']:['#fff2cd','#ffb67e','#ad5e37']
- const fill=fade(cy-h/2,h,hover?'white':tones[0],tones[1])
- const fg=!f?'#475442':prime?'#244921':'#633e23'
+ const cy=y+32+(pressed?3:hover?-1:0),top=cy-h/2
+ const r=h/2
+ const rare=key==='ticket'||col==='#8147a2'||col==='#7f50ac'
+ const [light,base,lip,edge,fg]=!f?enamel.quiet:prime?enamel.mint:key==='close'?enamel.berry:rare?enamel.magic:enamel.cream
  c.save()
- if(prime||page==='title'){
-  c.shadowBlur=pressed?4:15;c.shadowColor='#081d2e66';c.shadowOffsetY=pressed?1:5
+ const depth=pressed?1:hero?6:3
+ box(x,top+depth+3,w,h,'#14261d40',r)
+ box(x,top,w,h+depth,lip,r)
+ c.strokeStyle=edge;c.lineWidth=2;c.stroke()
+ box(x,top,w,h,fade(top,h,light,base),r)
+ c.lineWidth=hero?4:2;c.strokeStyle=hero?'#ffe790':'#fff9dca8';c.stroke()
+ if(hover){c.fillStyle='#fff9d626';c.fill()}
+ if(f){
+  c.beginPath();c.arc(x+r,cy,r-5,3.68,4.42)
+  c.strokeStyle='#ffffff94';c.lineWidth=3;c.lineCap='round';c.stroke()
  }
- box(x,cy-h/2+(pressed?1:4),w,h,tones[2],h/2)
- box(x,cy-h/2,w,h,fill,h/2)
- c.strokeStyle='#fff9d9';c.lineWidth=2;c.stroke()
- c.shadowBlur=0;c.shadowOffsetY=0
- if(prime)sparkle(x+w-18,cy-h/2+5,9,'#fffde3')
- if(prime){
-  const r=hero?24:17
-  const right=x+w-h/2
-  box(right-r,cy-r,2*r,2*r,'#16574a',r)
-  glyph(label==='확인'?'check':'arrow',right,cy,r+1,'#fff3ce')
-  if(hero)glyph('leaf',x+46,cy,31,'#287357')
-  txt(label,x+w/2-(hero?5:18),cy,hero?28:22,fg,w-(hero?112:62))
- }else if(key==='pause'||key==='close'&&w<115){
-  glyph(key,x+w/2,cy,25,fg)
- }else{
-  const size=Math.min(20,(w-(key?56:18))/label.length)
-  c.font='900 '+size+'px system-ui,sans-serif'
-  const width=c.measureText(label).width
-  if(key)glyph(key,x+w/2-width/2-17,cy,24,f?'#915325':fg)
-  txt(label,x+w/2+(key?17:0),cy,size,fg)
+ if(hero||rare&&f){
+  sparkle(x+w-9,top+5,8,'#fff9bc');sparkle(x+w-1,top+15,3,'white')
  }
- if(t.endsWith(' !'))box(x+w-20,cy-24,12,12,'#ffbb5e',6)
+ if(single)glyph(key,x+w/2,cy,23,fg)
+ else{
+  const arrow=prime&&w>=155,withIcon=hero||key&&w>=125
+  const font=hero?35:prime?25:22
+  c.font='900 '+font+'px Jua,system-ui,sans-serif'
+  const extra=withIcon?(hero?50:34):0
+  const width=Math.min(c.measureText(label).width,w-22-extra-(arrow?38:0))
+  const mid=x+w/2+(extra-(arrow?33:0))/2
+  if(withIcon){
+   const ix=mid-width/2-extra*.58
+   if(key==='coin'){
+    c.save();c.translate(ix,cy);c.scale(.36,.36)
+    prizeIcon({gold:30*(1+Math.floor(stage/13))},0,0);c.restore()
+   }else if(menuArt(key))drawEmblem(key,ix,cy,hero?44:30)
+   else glyph(key,ix,cy,21,fg)
+  }
+  if(arrow){
+   const right=x+w-h/2
+   box(right-h*.31,cy-h*.31,h*.62,h*.62,'#002d303d',h/3)
+   glyph(label==='확인'?'check':'arrow',right,cy,h*.42,'#fff7ce')
+  }
+  txt(label,mid,cy+2,font,fg,width)
+ }
+ if(t.endsWith(' !')){
+  box(x+w-15,top-5,18,18,'#ff6247',9);c.strokeStyle='#fff4c0';c.lineWidth=2;c.stroke()
+ }
  c.restore()
  if(f)click(hitX,hero?y-9:y,hitW,hero?82:64,f)
 }
@@ -976,15 +1109,21 @@ function drawHud(){
   if(portrait.matches)scene(region,0,-55,1280,775)
  const chief=units.find(u=>u.chief)
  const waiting=boss(stage)>=0&&simulation&&!simulation.bossSent
- const shield=stage%2===0&&(waiting||chief)
+ const bossFight=boss(stage)>=0
  const guards=combat.guardCount(stage)
  const warning=waiting&&count===guards
  let left=total(stage)-count+units.filter(u=>u.d<0).length
  const reserve=save.deck.filter(i=>cd[i]!==-1).length
  const allies=units.filter(u=>u.d>0).length
- frameBox(25,24,1230,106);txt(stage%2?'아군 생존   '+allies:'우리 기지   '+home,247,61);txt(code(stage)+' '+mode(stage)+'   '+Math.floor(time)+'초',640,61,28,gold);txt(stage%2?'남은 적   '+left:shield?'적 기지  ·  보호막':'적 기지   '+away,1030,61)
- if(stage%2)txt('전사  '+(save.deck.length-reserve-allies+units.filter(u=>u.assist).length),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');bar(844,91,380,stage%2?left/total(stage):away/600,'#ff799b')
- const objective=stage%2?'종류별 1회 소환 · 적 전멸':'적 기지를 파괴하세요'
+ frameBox(25,24,1230,106)
+ if(isElimination(stage)){
+  drawEmblem('leaf',78,72,52);drawEmblem('sword',1190,58,47)
+ }else{
+  icon(7,84,84,53);icon(8,1189,84,53)
+ }
+ txt(isElimination(stage)?'아군 생존   '+allies:'우리 기지   '+home,247,61);txt(code(stage)+' '+mode(stage)+'   '+Math.floor(time)+'초',640,61,28,gold);txt(isElimination(stage)?'남은 적   '+left:'적 기지   '+away,1030,61)
+ if(isElimination(stage))txt('전사  '+(save.deck.length-reserve-allies+units.filter(u=>u.assist).length),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');if(bossFight)txt('보스 포함 전원 처치',1030,99,20,gold);else bar(844,91,380,isElimination(stage)?left/total(stage):away/600,'#ff799b')
+ const objective=isElimination(stage)?'종류별 1회 소환 · 적 전멸':'적 기지를 파괴하세요'
  const message=warning?'⚠ '+names[boss(stage)]+' 등장까지 '+Math.max(1,Math.ceil(simulation.next-time-1e-8))+'초':
   waiting?'선발대  '+count+' / '+guards+'   ·   보스 대기':
   chief?'★ '+names[chief.i]+'   HP '+chief.h+' / '+chief.max:bonus||objective
@@ -994,22 +1133,23 @@ function drawHud(){
   box(430,148,420,56,'#942746')
   txt((finalStage(stage)?'최종 보스  ·  ':'보스 접근 중  ·  ')+names[boss(stage)],640,176,25,gold)
  }
- if(!(stage%2)){icon(7,leftBase,510,240);icon(8,rightBase,510,240)}
+ if(!(isElimination(stage))){icon(7,leftBase,510,190);icon(8,rightBase,510,190)}
  if(portrait.matches){
   box(30,558,1220,127,'#264730eb',24)
-  txt(stage%2?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)
+  txt(isElimination(stage)?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)
  }else{
  frameBox(26,551,1228,150)
- if(stage%2){txt('소환 가능',137,600,23);txt(reserve+' / '+save.deck.length,137,649,32,gold)}
+ if(isElimination(stage)){txt('소환 가능',137,600,23);txt(reserve+' / '+save.deck.length,137,649,32,gold)}
  else{txt('마나 '+Math.floor(mana)+' / '+manaCap(save),142,606);bar(57,644,170,mana/manaCap(save),'#69caff')}
  const width=880/save.deck.length
  save.deck.forEach((i,j)=>{
   const x=246+j*width,mid=x+(width-6)/2
-  const ready=(stage%2||mana>=cost[i])&&!cd[i]
-  box(x,563,width-6,127,ready?'#40754b':'#293f32',18);if(ready){c.strokeStyle=colors[rank(i)];c.lineWidth=1.5;c.stroke()}
+  const ready=(isElimination(stage)||mana>=cost[i])&&!cd[i]
+  frameBox(x,563,width-6,124,ready?colors[rank(i)]:'#63806b',ready?'#56986c':'#39584c',ready?'#14483f':'#263932',22)
+  box(mid-45,653,90,26,'#0c302f99',13)
   animal(i,mid,644,61);crest(c,i,mid+32,626,14);roleBadge(c,i,mid-32,626,15)
   txt((i===save.leader?'★ ':'')+names[i],mid,578,17,i===save.leader?gold:'white',width-12)
-  txt(cd[i]===-1?'사용 완료':stage%2?'소환':cd[i]?cd[i].toFixed(1)+'초':'마나 '+cost[i],mid,666,20,gold)
+  txt(cd[i]===-1?'사용 완료':isElimination(stage)?'소환':cd[i]?cd[i].toFixed(1)+'초':'마나 '+cost[i],mid,666,20,gold)
   if(cd[i]!==-1)click(x,563,width-6,127,()=>send('summon',i))
  })
  btn('Ⅱ',1130,590,106,()=>send('pause'))
@@ -1404,7 +1544,7 @@ function roadView(){
    txt(label,x,py+19,20,chief>=0?'#ffe6aa':'#ddffbd')
   }
   const w=last?214:188
-  box(x-w/2,y+14,w,57,current?'#ffedbc':done?'#13493f':'#574939ef',24)
+  frameBox(x-w/2,y+14,w,57,current?'#fff5ca':done?'#acd8a8':'#bda886',current?'#fffce1':done?'#267c62':'#78654e',current?'#ffcf76':done?'#13493f':'#463932',28)
   const color=current?'#193c38':done?'#baffd7':'#d5dfef'
   txt(code(n),x-47,y+43,23,color)
   txt(mode(n),x+19,y+43,18,color)
@@ -1417,11 +1557,12 @@ function roadView(){
   }
  }
  c.restore()
- box(34,24,1212,79,'#315e46fa',28)
+ frameBox(34,24,1212,79,'#ffe29c','#397e60','#1e503f',34)
+ drawEmblem('map',430,64,52)
  btn('‹ 뒤로',49,31,148,()=>send('map'))
  txt('제'+(region+1)+'월드   ·   '+maps[region],640,64,31,accent)
  txt(progress+' / 13',1126,52,21,'white');bar(1040,70,172,progress/13,accent)
- box(35,603,1210,92,'#355542f5',29)
+ frameBox(35,603,1210,92,'#ffe29c','#397e60','#1e503f',34)
  btn('처음',55,616,128,()=>goToStop(0),teal,route.x>1)
  btn('최종 보스',1020,616,202,()=>goToStop(12),teal,route.x<routeEnd-1)
  txt('좌우로 드래그하거나 아래 지점을 눌러 이동하세요',604,628,18,'#e6f1ff')
@@ -1506,23 +1647,21 @@ function draw(){
  if(!['title','fight','pause','result'].includes(page))box(0,665,1280,55,'#31533d',0)
  if(page=='title'){
  if(portrait.matches&&!attendanceOpen){
-  ;[4,1,5,0,2].forEach((i,j)=>animal(i,160+j*240,555+8*Math.sin(performance.now()/280+j),j===2?350:233))
+  ;[4,1,5,0,2].forEach((i,j)=>icon(i,160+j*240,555+8*Math.sin(performance.now()/280+j),j===2?350:233))
   return
  }
- box(340,50,600,200,'#70472e',58)
- box(340,43,600,200,fade(43,200,'#fffbd9','#ffda95'),58)
- c.strokeStyle='#fffce0';c.lineWidth=5;c.stroke()
- for(const side of [-1,1]){
-  const x=640+side*244
-  c.save();c.translate(x,55);c.scale(side,1)
-  for(const [a,col] of [[-.62,'#50964c'],[.48,'#93ca52']]){
-   c.beginPath();c.ellipse(0,0,32,14,a,0,7);c.fillStyle=col;c.fill()
-  }
-  blossom(0,0,12);c.restore()
+ c.save()
+ box(458,39,364,45,'#185844',23)
+ c.strokeStyle='#ffdf89';c.lineWidth=3;c.stroke()
+ txt('✦   숲을 지키는 작은 친구들   ✦',640,63,24,'#fff4b1')
+ c.lineJoin='round';c.font='900 116px Jua,system-ui,sans-serif'
+ for(const [color,width,y] of [['#163c32',24,178],['#fff7c5',18,171],['#246146',11,171]]){
+  c.strokeStyle=color;c.lineWidth=width;c.strokeText('새잎 원정대',640,y,540)
  }
- txt('✦   숲을 지키는 작은 친구들   ✦',640,82,26,'#775133')
- for(let [offset,color] of [[6,'#fffde7'],[0,'#306445']])txt('새잎 원정대',640,172+offset,100,color)
- ;[4,1,5,0,2].forEach((i,j)=>{let x=240+j*200;box(x-75,490,150,24,'#69471f44');animal(i,x,504+6*Math.sin(performance.now()/280+j),j==2?254:174)})
+ txt('새잎 원정대',640,171,116,fade(120,100,'#fffef4','#fff7af','#ffbe48'),540)
+ drawEmblem('leaf',364,112,68);blossom(915,192,15)
+ c.restore()
+ ;[4,1,5,0,2].forEach((i,j)=>{let x=240+j*200;box(x-75,490,150,24,'#69471f44');icon(i,x,504+6*Math.sin(performance.now()/280+j),j==2?254:174)})
  attendanceButton(48,45,220)
  btn(username?'내 계정':'로그인 · 회원가입',958,45,298,()=>account(),'#38538a')
  btn('모험 시작   ▶',465,568,350,()=>send('map'))
@@ -1530,13 +1669,14 @@ function draw(){
 
  if(['map','deck'].includes(page)){
  box(0,0,1280,720,'#738e4655',0)
- box(40,24,1200,94,'#315e46fa',30)
+ frameBox(40,24,1200,94,'#ffe5a1','#3b8263','#164936',36)
  btn('‹ 뒤로',60,36,150,()=>send(page=='deck'?'area':page=='map'?'title':'map',region))
  if(page==='deck'){
   txt(code(stage)+'   '+mode(stage)+'   ·   덱 편성',385,70,23,'white',320)
   if(boss(stage)>=0)btn(partner?'지원 · '+names[partner.hero]:'친구 지원',561,36,232,()=>community())
  }
  if(page==='map'){
+  drawEmblem('map',portrait.matches?533:237,68,42)
   txt('월드 선택',portrait.matches?640:320,69,portrait.matches?37:29,'#fff4cc')
   txt('Lv.'+accountLevel(save)+'    ·    경험치 '+save.accountXP%100+' / 100   ·   최대 마나 '+manaCap(save),640,691,21,gold)
  }else{
@@ -1552,6 +1692,7 @@ function draw(){
   box(x+15,y+15,114,36,'#386648fa')
   txt('✦ 진행 중',x+72,y+33,18,gold)
  }
+ if(cleared===13)drawEmblem('crown',x+336,y+42,58)
  bar(x+25,y+226,330,cleared/13,'#58e2bd')
  txt((i+1)+'   '+n,x+120,y+211,26);txt(cleared+' / 13',x+301,y+211,22,gold)
  click(x,y,380,252,()=>send('area',i))
@@ -1576,7 +1717,7 @@ function draw(){
  frameBox(30,585,1220,84)
  txt('★ '+names[save.leader]+' · '+auraText(save.leader),211,611,19,gold)
  txt('Lv.'+accountLevel(save)+'  ·  '+cap+'칸  ·  초상화를 드래그',211,644,17)
- txt(notice||(boss(stage)>=0?(finalStage(stage)?'최종 보스  ':'★ ')+names[boss(stage)]:stage%2?'각 우파루 1회 소환':'마나 최대 '+manaCap(save)),1045,627,19,gold)
+ txt(notice||(boss(stage)>=0?(finalStage(stage)?'최종 보스  ':'★ ')+names[boss(stage)]+' 포함 전원 처치':isElimination(stage)?'각 우파루 1회 소환':'마나 최대 '+manaCap(save)),1045,627,19,gold)
  btn('별빛 소환소'+(save.freeDay!==clock.day?'    ·    무료 1회':''),400,589,480,openShop,'#8147a2')
  txt('첫 승리 '+reward(stage)+' G   ·   반복 승리 '+Math.floor(reward(stage)/2)+' G   ·   보스권 '+save.tickets+'장   ·   6성권 '+save.legends+'장',640,692,21)
  }
@@ -1653,7 +1794,7 @@ function draw(){
 }
 
 let spinAt=0
-const auraText=i=>['공격력 +15%','체력 +20%',stage%2&&page==='deck'?'공격 속도 +15%':'마나 회복 +15%'][i%3]
+const auraText=i=>['공격력 +15%','체력 +20%',isElimination(stage)&&page==='deck'?'공격 속도 +15%':'마나 회복 +15%'][i%3]
 // Draw each prize once at double resolution for sharp edges on small screens.
 const prizeArt=new Map()
 function prizeIcon(gift,x,y){
@@ -1720,6 +1861,8 @@ function showLoot(){
  }
  frameBox(397,38,486,113,accent,win?'#198d87':'#576999',win?'#104455':'#27355a',32)
  txt(code(stage)+'   ·   '+mode(stage),640,66,19,'#d4eefb')
+ drawEmblem(win?'crown':'leaf',322,122,76)
+ drawEmblem('gift',958,122,76)
  txt(win?'원정 성공!':'원정 실패',640,111,43,accent)
  for(const d of [-1,1]){
   sparkle(640+d*174,97,18,accent)
@@ -1757,7 +1900,8 @@ function showLoot(){
 function library(){
  buttons=[]
  meadow()
- txt('도감 '+save.owned.length+' / '+names.length,125,54,25,gold)
+ drawEmblem('book',49,52,49)
+ txt('도감 '+save.owned.length+' / '+names.length,151,54,25,gold)
  btn('보상 · 교환'+(hasPrize()?' !':''),244,20,190,book)
  btn('속성 설명',464,20,187,elementGuide)
  balances(905,54)
@@ -1837,6 +1981,10 @@ function inspect(i){
  txt('→',296,110,24,gold)
  emblem(c,favored[elementIds[i]],337,110,19)
  txt('상대 피해 +20%',447,110,20,elementColors[elementIds[i]])
+ const halo=c.createRadialGradient(380,330,24,380,330,158)
+ halo.addColorStop(0,'#ffffbaaa');halo.addColorStop(1,'#ffffba00')
+ box(220,175,320,310,halo)
+ sparkle(274,239,10,gold);sparkle(500,319,14,color)
  animal(i,380,438,239)
  const fraction=range[i]/laneLength
  txt('사거리  ·  전장 길이의 '+(fraction*100).toFixed(1)+'%',380,467,18,'#b1defe')
@@ -1844,9 +1992,9 @@ function inspect(i){
  box(233,488,294*fraction,10,'#5de6c7',5)
  txt(names[i],380,549,38,color,355)
  txt((save.owned.includes(i)?'보유   ·   Lv.'+(l+1):'미보유   ·   Lv.1 기준'),815,160,28,'white',445)
- ;[['공격력',attack],['체력',health],page==='deck'&&stage%2?['소환','1회']:['소환 마나',cost[i]],['사거리',range[i]]].forEach(([label,value],k)=>{
+ ;[['공격력',attack],['체력',health],page==='deck'&&isElimination(stage)?['소환','1회']:['소환 마나',cost[i]],['사거리',range[i]]].forEach(([label,value],k)=>{
  const x=587+k%2*232,y=207+Math.floor(k/2)*84
- box(x,y,220,73,'#152746');txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
+ box(x,y,220,73,fade(y,73,'#133b36','#255644'),23);txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
  })
  txt(skill(i)+'  ·  속도 '+speed[i],815,406,24,color)
  txt(effect,815,464,21)
@@ -1856,9 +2004,11 @@ function inspect(i){
  txt(l>=29?'최고 레벨 30':'경험치  '+(save.xp[i]||0)+' / '+need(l),815,505,20,gold)
  food.forEach((value,j)=>{
   const x=550+181*j
-  box(x,529,172,72,l<29&&save.food[j]?'#16574a':'#34485b',18)
-  txt(fruit[j]+' × '+save.food[j],x+86,550,20)
-  txt('+'+value+' EXP',x+86,580,18,gold)
+  const edible=l<29&&save.food[j]
+  frameBox(x,529,172,72,edible?'#ffdf92':'#819389',edible?'#319977':'#485f5c','#153c35',21)
+  c.save();c.translate(x+25,565);c.scale(.5,.5);prizeIcon({food:j},0,0);c.restore()
+  txt(fruit[j]+' × '+save.food[j],x+105,550,20,'white',122)
+  txt('+'+value+' EXP',x+105,580,18,gold,122)
   if(l<29&&save.food[j])click(x,529,172,72,()=>send('feed'+j,i))
  })
  btn(used?(i===save.leader?'★ 리더':'리더 지정'):(slotIndex>=save.deck.length?'출전 추가':(slotIndex+1)+'번 교체'),193,610,218,()=>{
@@ -1937,7 +2087,14 @@ function mobileControls(now){
   function add(label,fn,prime=false,parent=actions){
    const b=document.createElement('button')
    b.textContent=label;b.onclick=fn
-   if(prime)b.className='primary'
+   if(prime)b.className=/^(뒤로|돌아가기|월드 선택|지도|일시정지|친구 지원|지원 ·)/.test(label)?'secondary':'primary'
+   const glyphKey=actionIcons[label.replace('   ▶','')]||(label.includes('이어하기')?'map':label.includes('보상 ·')?'gift':label==='돌아가기'?'back':null)
+   if(glyphKey&&parent===actions){
+    const badge=document.createElement('canvas')
+    badge.width=badge.height=48
+    decorateBadge(badge,glyphKey)
+    b.prepend(badge)
+   }
    parent.append(b)
    return b
   }
@@ -2007,10 +2164,10 @@ function mobileControls(now){
  }
  if(cardButtons.length&&now-padStamp>=100){
   padStamp=now
-  mobileTop.firstChild.textContent=stage%2?'남은 소환  '+save.deck.filter(i=>cd[i]!==-1).length:'마나  '+Math.floor(mana)+' / '+manaCap(save)
+  mobileTop.firstChild.textContent=isElimination(stage)?'남은 소환  '+save.deck.filter(i=>cd[i]!==-1).length:'마나  '+Math.floor(mana)+' / '+manaCap(save)
   for(const {i,b,label} of cardButtons){
-   b.disabled=!!cd[i]||(!(stage%2)&&mana<cost[i])
-   label.textContent=cd[i]===-1?'사용 완료':cd[i]?cd[i].toFixed(1)+'초':stage%2?names[i]:names[i]+' · '+cost[i]
+   b.disabled=!!cd[i]||(!(isElimination(stage))&&mana<cost[i])
+   label.textContent=cd[i]===-1?'사용 완료':cd[i]?cd[i].toFixed(1)+'초':isElimination(stage)?names[i]:names[i]+' · '+cost[i]
   }
  }
 }
@@ -2046,6 +2203,12 @@ async function loadArt(src,index){
    img.src=img.src
   }
  }
+}
+for(const [selector,key] of [['#missions h2','tasks'],['#accountTitle','user'],['#hubTitle','book'],['#ticketTitle','ticket']]){
+ const heading=document.querySelector(selector)
+ const badge=document.createElement('canvas')
+ badge.width=badge.height=96;badge.className='headingBadge'
+ decorateBadge(badge,key);heading.before(badge)
 }
 txt('원정대 준비 중…',640,350,32)
 // Run the first server request in parallel with the three title sheets.
