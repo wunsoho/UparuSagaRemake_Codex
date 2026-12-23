@@ -13,7 +13,7 @@ const names=['토리','포포','바오','삐유','루비'],roles=['근접','원�
 ].map(v=>84+Math.round((v-36)*20/110)),ink='#304d39',teal='#087969',red='#bf4267',gold='#ffdf86'
 
 const leftBase=70,rightBase=1210,laneLength=rightBase-leftBase
-const code=n=>Math.floor(n/13)+1+'-'+(n%13+1), mode=n=>n%2?'섬멸전':'파괴전', total=n=>8+Math.floor(n/13)+n%3, reward=n=>80+5*n
+const code=n=>Math.floor(n/13)+1+'-'+(n%13+1), mode=n=>isElimination(n)?'섬멸전':'파괴전', total=n=>8+Math.floor(n/13)+n%3, reward=n=>80+5*n
 
 names.push(...'미루 뭉치 콩이 라쿤 솜이 사자 은랑 독수리 범이 현무 레서 설표 부엉 북극곰 사슴 그리핀 해룡 청룡 구미호 유니콘 불사조 황룡 흑룡 백호 기린'.split(' '))
 names.push(...'생쥐 다람쥐 고슴도치 비버 수달 두더지 오소리 스컹크 페럿 친칠라 염소 돼지 송아지 페가포니 당나귀 거위 오리 수탉 공작 백조 개구리 도마뱀 비단뱀 달팽이 꽃게 물범 돌고래 문어 고래상어 상어 코알라 캥거루 나무늘보 원숭이 키린'.split(' '))
@@ -41,6 +41,7 @@ newFriends.forEach(([name,,effect],j)=>{
 const rank=i=>i>=firstNew?[24,44,62,76,88].filter(n=>i-firstNew>=n).length:i>=100?5:i>=94?4:i>=80?3:i>=65?2:i>=50?1:i>=30?0:i<5?0:i<10?1:i<13?2:i<16?3:i<23?4:5
 const finals=[10,14,94,97,27,100]
 const finalStage=n=>n%13===12
+const isElimination=n=>n%2===1||boss(n)>=0
 const boss=n=>n<0||n>=78?-1:finalStage(n)?finals[Math.floor(n/13)]:(n+1)%5===0?14+(n+1)/5:-1
 const food=[100,300,800],fruit=['새싹','열매','별사탕']
 const need=lv=>100+lv*20
@@ -121,4 +122,4 @@ for(let i=0;i<names.length;i++){
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]
-if(typeof module!=='undefined')module.exports={canOpenShop,collectionGoals,ticketPrice,affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,manaCap,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
+if(typeof module!=='undefined')module.exports={isElimination,canOpenShop,collectionGoals,ticketPrice,affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,manaCap,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}

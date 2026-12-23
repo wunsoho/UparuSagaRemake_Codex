@@ -543,7 +543,7 @@ function summonShop(){
  btn('일반 소환권 사용  × '+save.normalTickets,457,635,365,()=>purchase('ticket'),teal,save.normalTickets>0&&!buying)
 }
 
-const combat=createCombat({manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
+const combat=createCombat({isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
 let simulation=null,stamp=0,displayTime=0,received=0,poll=null
 const horizon=4000
 // Use the server's exact combat rules, but never grant rewards on the client.
@@ -1109,21 +1109,21 @@ function drawHud(){
   if(portrait.matches)scene(region,0,-55,1280,775)
  const chief=units.find(u=>u.chief)
  const waiting=boss(stage)>=0&&simulation&&!simulation.bossSent
- const shield=stage%2===0&&(waiting||chief)
+ const bossFight=boss(stage)>=0
  const guards=combat.guardCount(stage)
  const warning=waiting&&count===guards
  let left=total(stage)-count+units.filter(u=>u.d<0).length
  const reserve=save.deck.filter(i=>cd[i]!==-1).length
  const allies=units.filter(u=>u.d>0).length
  frameBox(25,24,1230,106)
- if(stage%2){
+ if(isElimination(stage)){
   drawEmblem('leaf',78,72,52);drawEmblem('sword',1190,58,47)
  }else{
   icon(7,84,84,53);icon(8,1189,84,53)
  }
- txt(stage%2?'아군 생존   '+allies:'우리 기지   '+home,247,61);txt(code(stage)+' '+mode(stage)+'   '+Math.floor(time)+'초',640,61,28,gold);txt(stage%2?'남은 적   '+left:shield?'적 기지  ·  보호막':'적 기지   '+away,1030,61)
- if(stage%2)txt('전사  '+(save.deck.length-reserve-allies+units.filter(u=>u.assist).length),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');bar(844,91,380,stage%2?left/total(stage):away/600,'#ff799b')
- const objective=stage%2?'종류별 1회 소환 · 적 전멸':'적 기지를 파괴하세요'
+ txt(isElimination(stage)?'아군 생존   '+allies:'우리 기지   '+home,247,61);txt(code(stage)+' '+mode(stage)+'   '+Math.floor(time)+'초',640,61,28,gold);txt(bossFight?'보스 처치 시 승리':isElimination(stage)?'남은 적   '+left:'적 기지   '+away,1030,61)
+ if(isElimination(stage))txt('전사  '+(save.deck.length-reserve-allies+units.filter(u=>u.assist).length),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');if(bossFight)txt('소환 1회 · 마나 없음',1030,99,20,gold);else bar(844,91,380,isElimination(stage)?left/total(stage):away/600,'#ff799b')
+ const objective=isElimination(stage)?'종류별 1회 소환 · 적 전멸':'적 기지를 파괴하세요'
  const message=warning?'⚠ '+names[boss(stage)]+' 등장까지 '+Math.max(1,Math.ceil(simulation.next-time-1e-8))+'초':
   waiting?'선발대  '+count+' / '+guards+'   ·   보스 대기':
   chief?'★ '+names[chief.i]+'   HP '+chief.h+' / '+chief.max:bonus||objective
@@ -1133,23 +1133,23 @@ function drawHud(){
   box(430,148,420,56,'#942746')
   txt((finalStage(stage)?'최종 보스  ·  ':'보스 접근 중  ·  ')+names[boss(stage)],640,176,25,gold)
  }
- if(!(stage%2)){icon(7,leftBase,510,190);icon(8,rightBase,510,190)}
+ if(!(isElimination(stage))){icon(7,leftBase,510,190);icon(8,rightBase,510,190)}
  if(portrait.matches){
   box(30,558,1220,127,'#264730eb',24)
-  txt(stage%2?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)
+  txt(bossFight?'보스를 쓰러뜨리면 승리!':isElimination(stage)?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)
  }else{
  frameBox(26,551,1228,150)
- if(stage%2){txt('소환 가능',137,600,23);txt(reserve+' / '+save.deck.length,137,649,32,gold)}
+ if(isElimination(stage)){txt('소환 가능',137,600,23);txt(reserve+' / '+save.deck.length,137,649,32,gold)}
  else{txt('마나 '+Math.floor(mana)+' / '+manaCap(save),142,606);bar(57,644,170,mana/manaCap(save),'#69caff')}
  const width=880/save.deck.length
  save.deck.forEach((i,j)=>{
   const x=246+j*width,mid=x+(width-6)/2
-  const ready=(stage%2||mana>=cost[i])&&!cd[i]
+  const ready=(isElimination(stage)||mana>=cost[i])&&!cd[i]
   frameBox(x,563,width-6,124,ready?colors[rank(i)]:'#63806b',ready?'#56986c':'#39584c',ready?'#14483f':'#263932',22)
   box(mid-45,653,90,26,'#0c302f99',13)
   animal(i,mid,644,61);crest(c,i,mid+32,626,14);roleBadge(c,i,mid-32,626,15)
   txt((i===save.leader?'★ ':'')+names[i],mid,578,17,i===save.leader?gold:'white',width-12)
-  txt(cd[i]===-1?'사용 완료':stage%2?'소환':cd[i]?cd[i].toFixed(1)+'초':'마나 '+cost[i],mid,666,20,gold)
+  txt(cd[i]===-1?'사용 완료':isElimination(stage)?'소환':cd[i]?cd[i].toFixed(1)+'초':'마나 '+cost[i],mid,666,20,gold)
   if(cd[i]!==-1)click(x,563,width-6,127,()=>send('summon',i))
  })
  btn('Ⅱ',1130,590,106,()=>send('pause'))
@@ -1717,7 +1717,7 @@ function draw(){
  frameBox(30,585,1220,84)
  txt('★ '+names[save.leader]+' · '+auraText(save.leader),211,611,19,gold)
  txt('Lv.'+accountLevel(save)+'  ·  '+cap+'칸  ·  초상화를 드래그',211,644,17)
- txt(notice||(boss(stage)>=0?(finalStage(stage)?'최종 보스  ':'★ ')+names[boss(stage)]:stage%2?'각 우파루 1회 소환':'마나 최대 '+manaCap(save)),1045,627,19,gold)
+ txt(notice||(boss(stage)>=0?(finalStage(stage)?'최종 보스  ':'★ ')+names[boss(stage)]+' 처치 시 승리':isElimination(stage)?'각 우파루 1회 소환':'마나 최대 '+manaCap(save)),1045,627,19,gold)
  btn('별빛 소환소'+(save.freeDay!==clock.day?'    ·    무료 1회':''),400,589,480,openShop,'#8147a2')
  txt('첫 승리 '+reward(stage)+' G   ·   반복 승리 '+Math.floor(reward(stage)/2)+' G   ·   보스권 '+save.tickets+'장   ·   6성권 '+save.legends+'장',640,692,21)
  }
@@ -1794,7 +1794,7 @@ function draw(){
 }
 
 let spinAt=0
-const auraText=i=>['공격력 +15%','체력 +20%',stage%2&&page==='deck'?'공격 속도 +15%':'마나 회복 +15%'][i%3]
+const auraText=i=>['공격력 +15%','체력 +20%',isElimination(stage)&&page==='deck'?'공격 속도 +15%':'마나 회복 +15%'][i%3]
 // Draw each prize once at double resolution for sharp edges on small screens.
 const prizeArt=new Map()
 function prizeIcon(gift,x,y){
@@ -1992,7 +1992,7 @@ function inspect(i){
  box(233,488,294*fraction,10,'#5de6c7',5)
  txt(names[i],380,549,38,color,355)
  txt((save.owned.includes(i)?'보유   ·   Lv.'+(l+1):'미보유   ·   Lv.1 기준'),815,160,28,'white',445)
- ;[['공격력',attack],['체력',health],page==='deck'&&stage%2?['소환','1회']:['소환 마나',cost[i]],['사거리',range[i]]].forEach(([label,value],k)=>{
+ ;[['공격력',attack],['체력',health],page==='deck'&&isElimination(stage)?['소환','1회']:['소환 마나',cost[i]],['사거리',range[i]]].forEach(([label,value],k)=>{
  const x=587+k%2*232,y=207+Math.floor(k/2)*84
  box(x,y,220,73,fade(y,73,'#133b36','#255644'),23);txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
  })
@@ -2164,10 +2164,10 @@ function mobileControls(now){
  }
  if(cardButtons.length&&now-padStamp>=100){
   padStamp=now
-  mobileTop.firstChild.textContent=stage%2?'남은 소환  '+save.deck.filter(i=>cd[i]!==-1).length:'마나  '+Math.floor(mana)+' / '+manaCap(save)
+  mobileTop.firstChild.textContent=isElimination(stage)?'남은 소환  '+save.deck.filter(i=>cd[i]!==-1).length:'마나  '+Math.floor(mana)+' / '+manaCap(save)
   for(const {i,b,label} of cardButtons){
-   b.disabled=!!cd[i]||(!(stage%2)&&mana<cost[i])
-   label.textContent=cd[i]===-1?'사용 완료':cd[i]?cd[i].toFixed(1)+'초':stage%2?names[i]:names[i]+' · '+cost[i]
+   b.disabled=!!cd[i]||(!(isElimination(stage))&&mana<cost[i])
+   label.textContent=cd[i]===-1?'사용 완료':cd[i]?cd[i].toFixed(1)+'초':isElimination(stage)?names[i]:names[i]+' · '+cost[i]
   }
  }
 }

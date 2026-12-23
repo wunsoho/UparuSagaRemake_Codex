@@ -38,10 +38,10 @@ test('all 20 boss stages send the guard first, warn, then spawn one boss',()=>{
   const play=engine({open:stage,lv:[],g:0,out:4})
   play('deck',stage,0)
   let b=structuredClone(play('start',0,0))
-  const guards=stage%2?require('./public/data').total(stage)-1:4+Math.floor(stage/26)
+  const guards=require('./public/data').total(stage)-1
   let warning,arrived
   for(let j=0;j<1000;j++){
-   b.home=100000
+   assert.equal(b.home,null)
    tick(b)
    if(b.count===guards&&!warning)warning=b.time
    if(!b.bossSent){
@@ -56,23 +56,28 @@ test('all 20 boss stages send the guard first, warn, then spawn one boss',()=>{
   assert.equal(b.units.filter(u=>u.chief).length,1)
  }
 })
-test('destruction stage protects the tower up to boss defeat',()=>{
- const play=engine({open:4,lv:[],g:0,out:4})
+test('boss defeat wins immediately with living guards and awards only once',()=>{
+ const save={open:4,lv:[],g:0}
+ const play=engine(save)
  play('deck',4,0)
- const b=structuredClone(play('start',0,0))
- summon(b,0)
- const unit=b.units[0]
- unit.x=1148
- tick(b)
- assert.equal(b.away,600)
- b.bossSent=true
- b.units.push({...unit,chief:true,d:-1,h:1})
- unit.wait=0
- assert(tick(b))
- assert.equal(b.away,600)
- unit.wait=0
- tick(b)
- assert(b.away<600)
+ const b=play('start',0,0)
+ assert.equal(b.mana,null)
+ assert.equal(b.away,null)
+ assert(summon(b,0))
+ assert(!summon(b,0))
+ for(let i=0;i<151;i++)tick(b)
+ assert(!b.ended)
+ const tickets=save.tickets
+ b.units.find(u=>u.chief).h=0
+ const resume=engine(save,b)
+ resume('',0,0)
+ const result=resume('',0,20)
+ assert(result.units.some(u=>u.d<0))
+ assert.equal(result.page,'result')
+ assert.equal(result.win,true)
+ assert.equal(save.tickets,tickets+1)
+ resume('',0,40)
+ assert.equal(save.tickets,tickets+1)
 })
 test('one summon per type survives death and restore only in elimination',()=>{
  for(const stage of [0,1]){
@@ -137,9 +142,10 @@ test('mana follows account XP, caps at 50 and supports every starter draw',()=>{
   assert.equal(restored.mana,expected)
  }
 })
-test('all 39 elimination stages deploy the whole formation at time zero without repeat spawns',()=>{
+test('all elimination stages deploy the whole formation at time zero without repeat spawns',()=>{
  const {total,boss}=require('./public/data')
- for(let stage=1;stage<78;stage+=2){
+ for(let stage=0;stage<78;stage++){
+  if(stage%2===0&&boss(stage)<0)continue
   const play=engine({open:stage,lv:[],g:0})
   play('deck',stage,0)
   const b=structuredClone(play('start',0,0))

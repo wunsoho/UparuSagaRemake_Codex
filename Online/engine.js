@@ -1,5 +1,5 @@
 const combat=require('./public/combat')
-const {canOpenShop,missions,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
+const {isElimination,canOpenShop,missions,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
 const economy=require('./economy')
 module.exports=function(save,state={}){
 save.owned??=[0,1,2,3,4]
@@ -27,13 +27,13 @@ if(save.evolved){
 let payout=state.payout
 if(cd)while(cd.length<names.length)cd.push(0)
 // Negative cooldown marks a spent card for this encounter, including after death.
-if(stage%2&&cd&&['fight','pause'].includes(page)){
+if(isElimination(stage)&&cd&&['fight','pause'].includes(page)){
  home=away=mana=null
  for(const u of units)if(u.d>0&&!u.assist)cd[u.i]=-1
 }
 // Older saves spawned the boss as the very first enemy.
 let bossSent=state.bossSent??(boss(stage)>=0&&count>0)
-function start(){bossSent=false;units=[];bonus=notice="";mana=stage%2?null:20;cd=cost.map(()=>0);time=count=acc=0;next=1;home=away=stage%2?null:600;page='fight'}
+function start(){bossSent=false;units=[];bonus=notice="";mana=isElimination(stage)?null:20;cd=cost.map(()=>0);time=count=acc=0;next=1;home=away=isElimination(stage)?null:600;page='fight'}
 let serial=state.serial||0
 for(const u of units)serial=Math.max(serial,u.uid??(u.uid=serial+1))
 function snapshot(){
