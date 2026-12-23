@@ -87,6 +87,7 @@ return function(action='',v,now=performance.now(),ally){
  last=now
  const valid=Number.isInteger(v)&&v>=0
  if(action==="deck")notice=""
+ if(action==='seen'&&valid&&save.fresh?.includes(v))save.fresh=save.fresh.filter(i=>i!==v)
  if(action==='map')page='map'
  if(action==='area'&&valid&&v<6){region=v;page='area'}
  if(action==='deck'&&valid&&v<78&&v<=save.open){stage=v;region=Math.floor(v/13);page='deck'}

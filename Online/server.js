@@ -12,7 +12,7 @@ http.createServer(async(req,res)=>{
  let url
  try{url=new URL(req.url,'http://game')}catch{res.writeHead(400);return res.end()}
  const p=url.pathname
- if(req.method==='GET'&&/^\/(Jua\.woff2|Jua-OFL\.txt|index\.html|storybook\.css|manifest\.webmanifest|sw\.js|community\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
+ if(req.method==='GET'&&/^\/(Jua\.woff2|Jua-OFL\.txt|index\.html|storybook\.css|presentation\.js|sound\.js|manifest\.webmanifest|sw\.js|community\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
   const file='public'+(p==='/'?'/index.html':p)
   if(fs.existsSync(file)){
    res.setHeader('Content-Type',(p.endsWith('.woff2')?'font/woff2':p.endsWith('.txt')?'text/plain':p.endsWith('.css')?'text/css':p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.png')?'image/png':p.endsWith('js')?'text/javascript':'text/html')+'; charset=utf-8')

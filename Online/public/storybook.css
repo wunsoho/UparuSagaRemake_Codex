@@ -117,3 +117,21 @@ body.intro #mobileTop small{background:#185844;color:#fff4b1;border:2px solid #f
 body.intro #mobileTop strong{color:#fff4b1;paint-order:stroke fill;-webkit-text-stroke:.12em #185844;text-shadow:0 .09em #185844;filter:drop-shadow(0 2px #fff7cd)}
 #mobilePad .actions:not(.cards) button canvas{width:1.45em;height:1.45em;vertical-align:middle}
 #mobilePad .cards button{background:radial-gradient(ellipse at 50% 32%,#648957,#184735 80%);border:1px solid #ffde91}
+#gear{position:fixed;z-index:9;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));border:2px solid #ffe799;background:linear-gradient(#3d936d,#174d40);color:#fff8d0;border-radius:50%;width:42px;height:42px;box-shadow:0 3px #10372b}
+#gear svg{vertical-align:middle}
+#preferences,#bulletin{width:min(360px,92vw);max-height:92dvh;overflow:auto;background:linear-gradient(145deg,#327657,#153d36);line-height:1.5}
+#preferences label,#bulletin label{display:block;margin:12px 0 4px}
+#preferences input,#bulletin input{padding:0;margin:0;accent-color:#ffd276;box-shadow:none;vertical-align:middle}
+#preferences input{height:28px;width:100%}
+#preferences output{float:right;color:#ffdc85}
+#bulletin input{width:18px;height:18px}
+#bulletin b,#bulletin h2,#preferences h2{color:#ffe197}
+#grid button{position:relative}
+#grid .fresh{position:absolute;right:1%;top:1%;background:#e4484b;color:white;font:400 1.18cqw Jua,sans-serif;padding:.11em .38em;border-radius:1em;box-shadow:0 1px #852330}
+.flight{position:fixed;top:0;left:0;pointer-events:none;z-index:99;font:18px Jua,sans-serif;text-align:center;filter:drop-shadow(0 2px 2px #12293688)}
+.flight.coin{border:2px solid #ffeda2;border-radius:50%;background:linear-gradient(#ffe462,#f48a13);color:#ab580c;width:22px;line-height:22px}
+.flight.gem{background:linear-gradient(135deg,#ebffff,#12a4fb 60%,#6054bc);color:white;clip-path:polygon(18% 0,82% 0,100% 36%,50% 100%,0 36%);width:26px}
+.flight.amount{padding:3px 10px;border-radius:15px;background:#17392f;color:#fff3a6}
+@media(orientation:portrait){
+ #gear{top:max(6px,env(safe-area-inset-top));bottom:auto;right:max(6px,env(safe-area-inset-right));width:36px;height:36px;padding:4px}
+}

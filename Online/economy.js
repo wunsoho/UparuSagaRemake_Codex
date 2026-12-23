@@ -60,7 +60,11 @@ function victory(s,stage,clock){
 function grant(s,i){
  const duplicate=s.owned.includes(i)
  if(duplicate)s.fragments[i]=(s.fragments[i]||0)+1
- else s.owned.push(i)
+ else{
+  s.owned.push(i)
+  s.fresh??=[]
+  s.fresh.push(i)
+ }
  return {i,duplicate}
 }
 function collect(s,action,v,rng=randomInt){
