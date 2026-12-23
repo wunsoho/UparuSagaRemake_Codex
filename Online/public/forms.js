@@ -1,53 +1,214 @@
-// Cache the separate wing layer for flight animation.
+// Species, neck pivot in hundredths of sprite width/height, dominant action.
+// One entry per catalogue ID. q quadruped, b biped, h hopper, w wings,
+// f swimmer, s serpentine, t shell, c claws, l long neck, v fan tail.
 const forms=(()=>{
- // Sample the original coat, excluding outlines, white highlights and transparent pixels.
- function coat(pixels){
-  const sum=[0,0,0]
-  let total=0
-  for(let j=0;j<pixels.length;j+=28){
-   if(pixels[j+3]<200)continue
-   const r=pixels[j],g=pixels[j+1],b=pixels[j+2]
-   const chroma=Math.max(r,g,b)-Math.min(r,g,b)
-   if(chroma<28)continue
-   for(let k=0;k<3;k++)sum[k]+=pixels[j+k]*chroma
-   total+=chroma
-  }
-  const base=total?sum.map(v=>v/total):[138,106,86]
-  const tone=(factor,light)=>'#'+base.map(v=>Math.round(Math.min(255,v*factor+light)).toString(16).padStart(2,'0')).join('')
-  return [tone(.34,11),tone(.86,4),tone(.72,70),tone(.22,198)]
- }
- function tile(n){
-  const t=document.createElement('canvas');t.width=t.height=n
-  const ctx=t.getContext('2d');ctx.scale(n/200,n/200);return ctx
- }
- // A separate near wing pivots at the shoulder, independently of the flight path.
- const wings=new Map()
- function wing(ctx,i,x,y,s,d,beat,attack){
-  const gait=motion[i].gait
-  if(!['soar','flight','flutter','glide'].includes(gait))return
-  if(!wings.has(i)){
-   const a=tile(128),sample=tile(40)
-   animal(i,100,200,200,sample)
-   const p=coat(sample.getImageData(0,0,40,40).data)
-   a.translate(183,161)
-   for(let k=0;k<4;k++){
-    a.save();a.rotate(-.36+k*.25)
-    const length=1.24+k*.19
-    a.scale(length,1.32)
-    const grad=a.createLinearGradient(0,0,-70,-46)
-    grad.addColorStop(0,p[0]);grad.addColorStop(.4,p[1]);grad.addColorStop(.8,p[2]);grad.addColorStop(1,p[3])
-    a.fillStyle=grad;a.strokeStyle=p[0];a.lineWidth=1.5
-    const feather=new Path2D('M0 0 Q-14 3 -43 -13 Q-68 -26 -78 -60 Q-53 -40 -31 -37 Q0 -34 0 0Z')
-    a.fill(feather);a.stroke(feather)
-    a.strokeStyle=p[3];a.beginPath();a.moveTo(-14,-12);a.quadraticCurveTo(-48,-23,-67,-46);a.stroke()
-    a.restore()
+ const rigs=`
+ h6145kick w5949peck b5550slam w5953sing v6147snap b5850swipe q6050snap b5847jab b5549aim h5846sing
+ q6348roar q6743pounce w6648dive b5748jab t6452hide b5746swipe q6649pounce w5850chant b5750slam l6542rear
+ w6750dive s6646coil w6742coil v6749fan l6643rear w6847rise s6542coil w6648breath q6647pounce l6442rear
+ b6249jab v6746fan t6148roll b5948slam f5650flip t6053hide q6748snap v6647fan q6650pounce v6647sing
+ l6147ram b6049slam q6051ram w5946rear l6248kick l6345peck w6148dive w6148sing v6347fan w6745rise
+ h6046leap s6549lash s5547coil t6248hide c5552pinch f6049flip f6846dive c5748chant f6649breath f6749snap
+ b6048hide h5944kick b5948sing b5748jab l6640rear q5952slam q6653ram q6253snap q5952ram q6047roar
+ l6146kick l6542rear l6043chant q6551ram l6242leap q6547pounce q6644swipe q6645pounce q6447snap b5848aim
+ l6540rear w6146peck w6047dive l6441peck w6548dive s6649snap s6246lash s5950coil c6050pinch c6650ram
+ f6048flip f6747dive f6647ram t6152slam c6252pinch w6249rise q6446roar q6547pounce l6446rear w6545sing
+ w6348rise q6647howl t6354hide f6547flip v6245swipe w6646peck b6348slam h5944leap f6549flip w6650dive
+ v6647fan h6148leap q6448snap s6651lash b5949aim l6642rear v6446swipe w6647rise b6048roar h6145kick
+ f6549breath w6348roll v6344fan h5948slam q6447snap s6549lash b5749chant l6543rear v6246pounce w6647dive
+ b5948ram h6246leap f6248roll w6646rise v6747fan h6046kick q6246pounce s6649coil w6546dive l6444rear
+ v6148swipe w6447peck b5948slam h5845kick f6246coil w6547rise v6448fan h6248leap q6646howl s6550breath
+ b5847jab l6642rear v6246sing w6646dive b6050ram h6144kick f6649flip w6646chant v6747fan h5947slam
+ q6547snap s6647coil t5948roll l6342ram v6346swipe w6445dive b6249roar h6045leap f6250snap c6247pinch
+ v6547fan h5949hide q6647howl w6645breath b5947aim l6343rear v6246pounce w6547rise b5949slam h6146kick
+ f6049chant w6547rise v6648fan h6047sing q6546ram q6348roar b5946jab l6542rear v6147swipe w6746rise
+ b5949slam h6044leap f6648flip w6746chant v6548fan t6249hide q6748howl s6647coil b6346dive l6444rear`.trim().split(/\s+/).map(token=>{
+  const [,type,x,y,move]=token.match(/^(.)(\d\d)(\d\d)(\w+)$/)
+  return {type,x:+x/100,y:+y/100,move}
+ })
+ const counts=[8,12,20,12,7,10] // idle, attack, cast, travel, hurt, fall
+ const tau=Math.PI*2
+ const ability=typeof module==='undefined'?kind:require('./data').kind
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
+ function pose(i,mode,p){
+  const {type,move}=rigs[i],a=p*tau
+  const peak=.24+(i*7%11)*.009
+  const prep=Math.sin(Math.PI*clamp(p/(peak+.14)))**2
+  const release=Math.sin(Math.PI*clamp((p-peak)/(.52+(i%4)*.035)))**2
+  const echo=Math.sin(Math.PI*clamp((p-.5)/.5))**2
+  const amp=.87+(i*19%17)*.015
+  const push=release-.64*prep
+  let nod=0,neck=0,paw=0,stride=0,flap=0,tail=0,spread=0,bend=0
+  let lift=0,turn=0,dx=0,compression=0
+  if(mode===0||mode===3){
+   const moving=mode===3
+   const beat=Math.sin(a),after=Math.sin(a-.9)
+   nod=.052*after;neck=.016*beat;tail=.13*after;flap=.13*beat;spread=.04*beat
+   if(moving){
+    if(type==='w'){flap=.51*beat;lift=.074*after;turn=.065*beat}
+    else if(type==='f'||type==='s'){tail=.38*beat;nod=-.14*beat;lift=.05*after;bend=.055*after}
+    else if(type==='h'){lift=.165*Math.max(0,after);paw=.12*after;stride=.07*beat;compression=.1*Math.max(0,-after)}
+    else{
+     const heavy=type==='t'||move==='slam'
+     stride=(heavy?.051:.093)*beat;paw=(heavy?.05:.087)*Math.max(0,after)
+     lift=(heavy?.017:.035)*beat*beat;nod=.09*after
+    }
    }
-   wings.set(i,a.canvas)
+  }else if(mode===4||mode===5){
+   const f=mode===4?Math.sin(Math.PI*Math.sqrt(p)):smooth(p)
+   dx=-.12*f;turn=-.29*f;nod=-.24*f;tail=.23*f;paw=.09*f;flap=-.29*f
+   if(mode===5){turn-=.73*f;lift=.17*Math.sin(Math.PI*p)-.14*f;compression=.44*f}
+  }else{
+   const action=mode===1?({w:'peck',f:'snap',h:'kick',s:'lash',b:'jab',t:'ram',l:'ram',v:'swipe',c:'pinch',q:'snap'})[type]:move
+   dx=.084*push;nod=.19*push;neck=.045*push;tail=-.19*push;compression=.085*prep
+   switch(action){
+    case 'fan':spread=.31*(prep+release);tail=.29*Math.sin(a*1.5)*Math.sin(p*Math.PI);nod=-.28*prep;neck=.09*release;lift=.055*release;break
+    case 'rise':flap=.64*(prep-release+.52*echo);lift=.27*(prep*.45+release);turn=-.27*prep+.19*release;tail=.35*push;break
+    case 'rear':paw=.19*(prep+release);turn=-.39*prep-.18*release;lift=.16*prep;neck=-.1*prep;stride=.09*release;break
+    case 'howl':case 'roar':nod=-.47*prep-.15*release;neck=-.12*prep;turn=-.15*prep;lift=.085*prep;compression+=.12*release;paw=.15*prep;spread=.12*release;break
+    case 'coil':bend=.09*push;tail=.44*push;turn=-.28*prep;neck=-.1*prep;dx=.19*push;lift=.12*prep;break
+    case 'hide':compression=.22*(prep+release);neck=.09*prep;nod=.31*release;paw=.088*release;dx=-.07*prep;break
+    case 'pounce':case 'leap':compression=.19*prep;lift=(action==='leap'?.29:.16)*release;stride=.15*release;paw=.13*release;turn=.22*push;dx=.19*push;break
+    case 'flip':lift=.24*release;turn=-tau*smooth(p);bend=.046*push;tail=.41*push;break
+    case 'roll':turn=tau*smooth(p);lift=.12*release;break
+    case 'dive':lift=.22*prep;flap=.49*push;turn=.43*push;dx=.22*push;break
+    case 'slam':lift=.16*prep;turn=.28*push;paw=.18*prep;compression=.17*release;break
+    case 'chant':case 'sing':lift=.13*release;nod=-.32*push;paw=.12*release;flap=.38*Math.sin(a*2)*release;spread=.14*release;break
+    case 'breath':case 'aim':neck=-.11*prep;turn=-.21*prep;dx=-.12*release;flap=.4*prep;break
+    case 'lash':tail=.52*push;bend=.06*push;turn=-.2*push;break
+    case 'kick':case 'jab':case 'swipe':case 'pinch':paw=.15*prep+.066*echo;stride=.145*push;turn=.19*push;lift=action==='kick'?.13*release:0;break
+    case 'ram':dx=.21*push;nod=.33*prep;stride=.08*push;break
+    case 'snap':case 'peck':neck=.098*push;nod=.35*push;dx=.15*push;break
+   }
+   if(mode===2){
+    const pulse=Math.sin(Math.PI*p)
+    // Follow-through reflects the weight and reach of the species.
+    const wave=Math.sin(tau*p+Math.PI*(i%7)/7)*pulse
+    switch(type){
+     case 'q':stride+=.038*wave;turn+=.13*wave;break
+     case 'h':lift+=.06*pulse;compression+=.08*prep;break
+     case 't':compression+=.07*prep;nod+=.095*echo;break
+     case 'l':neck-=.04*prep;turn-=.13*prep;break
+     case 'b':paw+=.07*release;turn-=.15*prep;break
+     case 'w':lift+=.06*wave;break
+     case 'c':stride+=.07*wave;break
+     case 's':case 'f':bend+=.025*wave;break
+    }
+    if(ability(i)==='double'){stride+=.085*Math.sin(2*a)*pulse;paw+=.11*echo}
+    if(ability(i)==='bolt')flap+=.18*pulse
+    if(type==='w')flap+=.19*Math.sin(a*2)*pulse
+    if(type==='v')spread+=.065*pulse
+   }
   }
-  const flap=gait==='flutter'?1.7:gait==='glide'?.42:.85
-  ctx.save();ctx.translate(x-d*s*.08,y-s*.43);ctx.scale(d,1)
-  ctx.rotate((gait==='glide'?.16:.51)*Math.sin(beat*flap)-.47*attack)
-  ctx.drawImage(wings.get(i),-s*.55,-s*.483,s*.6,s*.6);ctx.restore()
+  return {nod:nod*amp,neck,paw,stride,flap,tail,spread,bend,lift:lift*amp,turn,dx,compression}
  }
- return {wing}
+ // Inverse bone transforms sampled on a regular mesh. Interpolate the source
+ // coordinates across each cell, then bilinearly sample the original artwork.
+ const sources=new Map(),tiles=new Map()
+ let pixels=0
+ const budget=6*1024*1024
+ function source(i,n){
+  const key=i*1000+n
+  if(!sources.has(key)){
+   const sheet=document.createElement('canvas')
+   sheet.width=sheet.height=n
+   const g=sheet.getContext('2d',{willReadFrequently:true})
+   animal(i,n/2,n,n,g)
+   if(sources.size>=28)sources.delete(sources.keys().next().value)
+   sources.set(key,g.getImageData(0,0,n,n).data)
+  }
+  return sources.get(key)
+ }
+ function frame(i,mode,index,n){
+  const key=((i*6+mode)*32+index)*1000+n
+  if(tiles.has(key)){
+   const tile=tiles.get(key);tiles.delete(key);tiles.set(key,tile)
+   return tile
+  }
+  const r=rigs[i],m=pose(i,mode,index/(counts[mode]-Number(mode!==0&&mode!==3)))
+  const src=source(i,n),cell=n/16,side=22*cell
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=side
+  const g=tile.getContext('2d'),data=g.createImageData(side,side),dst=data.data
+  const grid=new Float32Array(23*23*2)
+  const wing=r.type==='w',fins=r.type==='s'||r.type==='f'
+  const cos=Math.cos(m.nod*.68),sin=Math.sin(m.nod*.68)
+  for(let j=0,jj=0;j<=22;j++)for(let l=0;l<=22;l++){
+   const x=(l-3)/16,y=(j-3)/16
+   const head=smooth((x-r.x+.28)/.3)*smooth((r.y+.23-y)/.26)
+   const rear=smooth((.53-x)/.44)
+   const front=smooth((x-.32)/.32)
+   const foot=fins||wing?0:smooth((y-.53)/.32)
+   const plume=rear*(wing?smooth((.8-y)/.42):fins?1:smooth((.94-y)/.28))
+   const angle=wing?m.flap*.72:m.tail*.84
+   const hx=x-r.x,hy=y-r.y
+   const u=x+head*((cos-1)*hx+sin*hy-m.neck*.4)
+      -foot*(2*front-1)*m.stride*.58+plume*(angle*(y-.5)+m.spread*.25)
+   const v=y+head*((cos-1)*hy-sin*hx-m.neck*.72)
+      +foot*.68*(front*m.paw+(1-front)*Math.max(0,-m.stride))
+      +plume*(angle*(.56-x)-m.spread*(y-.5))
+      +m.bend*Math.sin(tau*x)
+   grid[jj++]=u*n;grid[jj++]=v*n
+  }
+  for(let y=0;y<side;y++){
+   const row=Math.floor(y/cell),f=y/cell-row
+   for(let x=0,k=row*46;x<side;x+=cell,k+=2){
+    let u=grid[k]*(1-f)+grid[k+46]*f,v=grid[k+1]*(1-f)+grid[k+47]*f
+    const du=(grid[k+2]*(1-f)+grid[k+48]*f-u)/cell,dv=(grid[k+3]*(1-f)+grid[k+49]*f-v)/cell
+    for(let l=0;l<cell;l++,u+=du,v+=dv){
+     if(u<0||v<0||u>=n-1||v>=n-1)continue
+     const ix=u|0,iy=v|0,a=u-ix,b=v-iy,at=4*(iy*n+ix),out=4*(y*side+x+l)
+     if(!(src[at+3]|src[at+7]|src[at+n*4+3]|src[at+n*4+7]))continue
+     for(let ch=0;ch<4;ch++){
+      const z=at+ch,q=z+n*4
+      dst[out+ch]=(src[z]*(1-a)+src[z+4]*a)*(1-b)+(src[q]*(1-a)+src[q+4]*a)*b
+     }
+    }
+   }
+  }
+  g.putImageData(data,0,0)
+  pixels+=side*side
+  while(pixels>budget){
+   const oldest=tiles.keys().next().value
+   pixels-=tiles.get(oldest).width**2
+   tiles.delete(oldest)
+  }
+  tiles.set(key,tile)
+  return tile
+ }
+ function draw(i,mode,t,x,y,size,d=1,angle=0){
+  if(reduced.matches){mode=0;t=0}
+  const n=resolution(size)
+  const repeat=mode===0||mode===3
+  const f=repeat?t-Math.floor(t):clamp(t)
+  const m=pose(i,mode,f)
+  const index=repeat?Math.round(f*counts[mode])%counts[mode]:Math.round(f*(counts[mode]-1))
+  const tile=frame(i,mode,index,n),s=size*22/16
+  c.save()
+  c.translate(x+d*m.dx*size,y-(.5+m.lift-m.compression*.5)*size)
+  c.rotate(angle+d*m.turn);c.scale(d*(1+m.compression*.22),1-m.compression)
+  if(mode===5)c.globalAlpha*=1-smooth((f-.48)/.52)
+  c.drawImage(tile,-s/2,-s/2,s,s)
+  c.restore()
+ }
+ function resolution(size){return size>190?288:size>135?144:96}
+ // Prepare one pose per animation frame during travel. Skipping is immediate.
+ function warm(deck){
+  if(reduced.matches)return ()=>{}
+  const ids=[...new Set(deck)]
+  const jobs=[]
+  for(const mode of [3,2])for(let j=0;j<counts[mode];j++)for(const i of ids)jobs.push([i,mode,j,resolution(bodySizes[i])])
+  let ticket
+  function next(){
+   if(!jobs.length)return
+   frame(...jobs.shift())
+   ticket=requestAnimationFrame(next)
+  }
+  ticket=requestAnimationFrame(next)
+  return ()=>cancelAnimationFrame(ticket)
+ }
+ function clear(){sources.clear();tiles.clear();pixels=0}
+ return {rigs,counts,pose,draw,warm,clear}
 })()
+if(typeof module!=='undefined')module.exports=forms

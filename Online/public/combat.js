@@ -146,7 +146,7 @@ function tick(b){
  let alive=0,defeated=false,enemies=0
  for(const u of units){
   if(log&&u.d>0){member(log,u.i);if(u.h<=0)log.deaths++}
-  if(u.h<=0){if(u.chief)defeated=true;continue}
+  if(u.h<=0){b.onFall?.(u);if(u.chief)defeated=true;continue}
   units[alive++]=u
   if(u.d<0)enemies++
  }

@@ -294,3 +294,21 @@ test('operator campaigns require unique ids, a time window and positive integer 
  }
  assert.throws(()=>configure(JSON.stringify([m,m])))
 })
+
+test('every creature has six finite animation tracks and a distinct cast sequence',()=>{
+ const forms=require('./public/forms')
+ const {names}=require('./public/data')
+ assert.equal(forms.rigs.length,names.length)
+ const casts=new Set()
+ forms.rigs.forEach((rig,i)=>{
+  const tracks=forms.counts.map((n,mode)=>Array.from({length:n},(_,j)=>{
+   const values=Object.values(forms.pose(i,mode,j/(n-1)))
+   assert.ok(values.every(Number.isFinite))
+   return values
+  }))
+  for(const track of tracks)assert.ok(new Set(track.map(v=>v.join())).size>2)
+  assert.notDeepEqual(forms.pose(i,1,.31),forms.pose(i,2,.31))
+  casts.add(JSON.stringify(tracks[2]))
+ })
+ assert.equal(casts.size,names.length)
+})

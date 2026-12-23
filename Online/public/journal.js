@@ -69,7 +69,8 @@ function departure(){
  animal(boss(stage)>=0?boss(stage):save.leader,450,417,245,g)
  entry('p',travelTips[world])
  entry('small','별 2개 · '+(boss(stage)>=0?120:90)+'초 이내 승리     /     별 3개 · 시간 내 전원 생존')
- const finish=()=>{clearTimeout(timer);journal.onclose=null;send('start')}
+ const cancelWarm=forms.warm(save.deck)
+ const finish=()=>{cancelWarm();clearTimeout(timer);journal.onclose=null;send('start')}
  const timer=setTimeout(()=>journal.close(),reduced.matches?0:2000)
  journal.onclose=finish
  journal.querySelector('button').textContent='바로 시작'
@@ -89,15 +90,13 @@ function constellation(items){
  }
  entry('button','확인').onclick=()=>journal.close()
 }
+const motionLabels=['대기','공격','스킬','이동','피격','사망']
 let previewMode=0,previewAt=0,theater=false
 function previewSelect(j){
  theater=true;previewMode=j;previewAt=performance.now()
 }
 function previewHero(i){
- c.save()
- c.translate(380,340+(reduced.matches?0:4*Math.sin(performance.now()*.003)))
- animal(i,0,104,207)
- c.restore()
+ forms.draw(i,0,performance.now()/1550,380,444,207)
  ;['대기','공격','스킬'].forEach((name,j)=>{
   const x=190+j*120
   frameBox(x,181,110,46,'#ffdf95','#548361','#164f45')
@@ -109,11 +108,12 @@ function showcaseHero(i){
  buttons=[]
  const basic=previewMode===1,legend=rank(i)===5
  const t=reduced.matches?.58:(performance.now()-previewAt)/1000
- const p=previewMode?(reduced.matches?.59:Math.min(1,t%(basic?1.42:2.28)/(basic?.84:1.62))):1
+ const performing=basic||previewMode===2
+ const p=performing?(reduced.matches?.59:Math.min(1,t%(basic?1.42:2.28)/(basic?.84:1.62))):1
  const k=kind(i),shield=!basic&&['guard','thorn','aegis'].includes(k)
  const heal=!basic&&['heal','chorus'].includes(k)
  const close=(basic||k!=='drain')&&!shield&&!heal&&!ranged(i)&&!support(i)
- const target=previewMode&&!shield
+ const target=performing&&!shield
  const world=[3,4,0,2,5][elementIds[i]]
  scene(world,0,0,1280,720)
  box(0,0,1280,720,fade(0,720,'#09182bf9','#0a183a8c','#13254255','#0c1737ef'),0)
@@ -122,13 +122,15 @@ function showcaseHero(i){
  const tone=spellColor(i),s=legend?315:268
  const action=strikeTiming(p)
  const u={i,d:1,uid:1,x:base,aim:target?929:base,heal}
- const poseNow=pose(u,t,p,0)
- const x=base+action*(close?412:34)+poseNow.offset
- const y=501-poseNow.lift*1.8-(close?Math.sin(Math.PI*unitInterval((p-.28)/.55))*66:0)
+ const travel=previewMode===3
+ const moveTime=t*motion[i].rate/6.7
+ const x=travel?260+760*((moveTime%5)/5):base+action*(close?407:23)
+ const y=501-(forms.rigs[i].type==='w'?20:0)
  const floor=(xx,r)=>{
   c.beginPath();c.ellipse(xx,504,r,19,0,0,2*Math.PI);c.fillStyle='#0e162877';c.fill()
  }
  floor(x,122)
+ if(travel){c.save();c.globalAlpha=Math.min(1,(moveTime%5)*3,(5-moveTime%5)*3); }
  if(target){
   const tx=929+(heal?0:impact*53)
   floor(tx,90)
@@ -144,17 +146,18 @@ function showcaseHero(i){
   }
   c.globalAlpha=1
  }
- c.save();c.translate(x,y-s*.5);c.rotate(poseNow.angle)
- const breathing=reduced.matches?0:.016*Math.sin(t*4)
- c.scale(1-breathing,1+breathing)
- animal(i,0,s/2,s)
- c.restore()
- if(!reduced.matches)forms.wing(c,i,x,y,s,1,t*motion[i].rate,Math.sin(Math.PI*p))
- if(p<1)spellFX(u,x,y-s*.45,p,s,393,basic,true)
+ const progress=performing?p:travel?moveTime:previewMode===4?Math.min(1,t%1.3/.54):previewMode===5?Math.min(1,t%1.7/1.22):t*motion[i].rate/13
+ const mode=performing&&p===1?0:previewMode
+ forms.draw(i,mode,progress,x,y,s)
+ if(travel)c.restore()
+ if(p<1){
+  const root=forms.pose(i,previewMode,p)
+  spellFX(u,x+s*root.dx,y-s*(.45+root.lift),p,s,393,basic,true)
+ }
  txt('★'.repeat(rank(i)+1)+'   '+names[i],640,63,34,gold)
- txt(['대기 동작','기본 공격',skill(i)][previewMode],640,117,43)
+ txt(['대기 동작','기본 공격',skill(i),'이동','피격','사망'][previewMode],640,117,43)
  btn('상세 보기',1020,38,206,()=>theater=false)
- ;['대기','공격','스킬'].forEach((label,j)=>btn(label,276+j*249,610,230,()=>previewSelect(j),previewMode===j?'#8147a2':teal))
+ motionLabels.forEach((label,j)=>btn(label,100+j*180,610,178,()=>previewSelect(j),previewMode===j?'#8147a2':teal))
 }
 function forestAir(){
  if(reduced.matches)return
