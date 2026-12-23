@@ -1,5 +1,5 @@
 const combat=require('./public/combat')
-const {missions,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
+const {canOpenShop,missions,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
 const economy=require('./economy')
 module.exports=function(save,state={}){
 save.owned??=[0,1,2,3,4]
@@ -96,8 +96,8 @@ return function(action='',v,now=performance.now(),ally){
   }
   if(action==='checkin')economy.checkIn(save,clock)
  }
- if((page==='deck'||page==='map')&&action?.startsWith('fuse-'))economy.fuse(save,action,v)
- if((page==='deck'||page==='map')&&economy.offers.has(action)){
+ if(canOpenShop(page)&&action?.startsWith('fuse-'))economy.fuse(save,action,v)
+ if(canOpenShop(page)&&economy.offers.has(action)){
   economy.buy(save,action,v,clock)
  }
  if(page==='deck'&&valid&&v<names.length&&save.owned.includes(v)){
@@ -119,7 +119,7 @@ return function(action='',v,now=performance.now(),ally){
   let price=60+40*save.lv[v]
   if(action==='upgrade'&&save.lv[v]<29&&save.g>=price){save.g-=price;if(++save.lv[v]===29)save.xp[v]=0}
  }
- if(['map','deck'].includes(page))economy.collect(save,action,v)
+ if(canOpenShop(page))economy.collect(save,action,v)
  if(action==='start'&&['deck','result'].includes(page)){
   start()
   const b=snapshot()

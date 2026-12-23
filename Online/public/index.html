@@ -255,11 +255,11 @@ function attendanceView(){
   txt(done?'수령 완료':j===idx?'오늘':'예정',x+77,430,17)
  })
  txt('보유 골드  '+save.g.toLocaleString()+' G     ·     ◆ '+save.diamonds+' 다이아     ·     일반 소환권  '+save.normalTickets+'장',640,497,23)
- if(claimed)btn('소환소로 이동',479,536,322,()=>{attendanceOpen=false;openShop()})
+ if(claimed)btn('소환소로 이동',479,536,322,openShop)
  else btn('오늘 보상 받기',479,536,322,()=>send('checkin'))
 }
 let fusion=null
-function openShop(){shop=true;reveal=null;fusion=null}
+function openShop(){attendanceOpen=false;shop=true;reveal=null;fusion=null}
 function chooseFusion(r){fusion={r,ids:[],page:0}}
 function fusionView(){
  const {r,ids,page:offset}=fusion
@@ -637,7 +637,7 @@ async function sync(){
  if(a?.startsWith('fuse-')&&save.purchase===before&&fusion)chooseFusion(fusion.r)
  if(a)buying=false
  if(!['title','map'].includes(page))attendanceOpen=false
- if(!['map','deck'].includes(page))shop=false
+ if(!canOpenShop(page))shop=false
  failures=0;connected=true
    }catch(err){
    if(err.name!=='AbortError'){
@@ -1478,10 +1478,10 @@ function updateVista(){
  const welcome=page==='title'
  const i=welcome||page==='map'?0:region
  const battle=['fight','pause','result','deck','map'].includes(page)
- const key=[i,welcome,battle,attendanceOpen].join(':')
+ const key=[i,welcome,battle,attendanceOpen,shop].join(':')
  if(key===vistaKey)return
  vistaKey=key
- document.body.classList.toggle('intro',welcome&&!attendanceOpen)
+ document.body.classList.toggle('intro',welcome&&!attendanceOpen&&!shop)
  document.body.classList.toggle('battle',battle)
  document.body.classList.toggle('welcome',welcome)
  vistaCtx.drawImage(images[1],i%2*512+2,Math.floor(i/2)*512+2,508,508,0,-55,1280,775)
@@ -1916,7 +1916,7 @@ let padKey='',padStamp=0,cardButtons=[]
 function mobileControls(now){
  const overlay=detail>=0?'detail':shop?'shop':attendanceOpen?'daily':catalog&&page==='map'?'catalog':''
  const ready=page==='result'&&(reduced.matches||now-spinAt>=2100)
- const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.diamonds,save.claimDay,save.daily?.claimed,save.daily?.day,username,ready,detail,partner?.code,save.collection].join('|')
+ const key=[page,overlay,stage,region,save.deck,save.open,save.g,save.diamonds,save.claimDay,clock.day,save.daily?.claimed,save.daily?.day,username,ready,detail,partner?.code,save.collection].join('|')
  if(key!==padKey){
   padKey=key;cardButtons=[];padStamp=-200
   mobilePad.replaceChildren()
@@ -1944,7 +1944,10 @@ function mobileControls(now){
   if(overlay){
    title.textContent=({detail:names[detail],shop:'별빛 소환소',daily:'출석 보상',catalog:'친구 도감'})[overlay]
    if(['catalog','shop'].includes(overlay))add('도감 보상 · 전설 교환',book,true)
-   if(overlay==='daily'&&save.claimDay!==clock.day)add('오늘 보상 받기',()=>send('checkin'),true)
+   if(overlay==='daily'){
+    if(save.claimDay===clock.day)add('소환소로 이동',openShop,true)
+    else add('오늘 보상 받기',()=>send('checkin'),true)
+   }
    add('돌아가기',()=>{
     if(overlay==='detail')detail=-1
     else if(overlay==='shop'){if(!buying){shop=false;reveal=null}}
