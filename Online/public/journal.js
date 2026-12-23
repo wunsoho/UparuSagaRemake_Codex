@@ -140,7 +140,9 @@ function showcaseHero(i){
  }
  floor(x+s*root.dx,153,root.lift)
  if(target){
-  const tx=929+(heal?0:impact*32)
+  const pull=['devour','pull'].includes(signaturesById[i].trait)&&!basic
+  const tx=929+(heal?0:pull?-135*impact:impact*32)
+  if(pull)u.aim=tx
   floor(tx,109,0)
   const hurt=!heal&&reaction>0&&reaction<1
   forms.draw(heal?0:2,hurt?4:0,hurt?reaction:t*.65,tx,500-impact*13,210,-1)
@@ -162,6 +164,10 @@ function showcaseHero(i){
  if(mode)spellFX(u,x+s*root.dx,y-s*(.45+root.lift),p,s,393,basic,true)
  txt('★'.repeat(rank(i)+1)+'   '+names[i],640,63,34,gold)
  txt(['대기 동작','기본 공격',skill(i)][previewMode],640,117,43)
+ if(previewMode===2){
+  box(190,534,900,54,'#0b253add',27)
+  txt(skillInfo(i),640,561,25,'#fff1bd',862)
+ }
  btn('상세 보기',1020,38,206,()=>theater=false)
  motionLabels.forEach((label,j)=>btn(label,277+j*248,610,230,()=>previewSelect(j),previewMode===j?'#8147a2':teal))
 }

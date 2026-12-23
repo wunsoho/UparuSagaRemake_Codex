@@ -323,3 +323,81 @@ test('all attacks and casts settle back into the resting pose',()=>{
   }
  }
 })
+
+function encounter(i,d=1){
+ const [,b]=start()
+ b.next=99
+ const actor={uid:1,i,d,x:650,h:400,max:1000,p:50,wait:0,hit:0,row:0}
+ const victim={...actor,uid:2,i:0,d:-d,x:650+50*d,wait:10}
+ b.units=[actor,victim]
+ return {b,actor,victim}
+}
+test('all 200 animal skill profiles resolve in both directions, including all 29 healing rules',()=>{
+ const {signaturesById,skillInfo,names,kind,remedies}=require('./public/data')
+ assert.equal(signaturesById.length,names.length)
+ assert.equal(new Set(signaturesById.map(JSON.stringify)).size,200)
+ const heals=new Set()
+ for(let i=0;i<names.length;i++)for(const d of [-1,1]){
+  const {b,actor,victim}=encounter(i,d)
+  assert.doesNotMatch(skillInfo(i),/undefined/)
+  if(['heal','chorus'].includes(kind(i))){
+   heals.add(JSON.stringify(remedies[signaturesById[i].trait]))
+   victim.d=d
+  }
+  tick(b)
+  assert.equal(actor.aim,650+50*d,names[i])
+  assert.ok(actor.heal?victim.h>400:victim.h<400,names[i])
+ }
+ assert.equal(heals.size,29)
+})
+test('gold dragon chains and stuns on strike three, black dragon pulls and drains',()=>{
+ for(const d of [1,-1]){
+  const gold=encounter(26,d),dark=encounter(27,d)
+  const other={...gold.victim,uid:3,x:650+90*d}
+  gold.b.units.push(other)
+  gold.actor.strikes=2
+  tick(gold.b);tick(dark.b)
+  assert.ok(gold.victim.stun>0&&other.h<400)
+  assert.equal(gold.actor.h,400)
+  assert.ok(dark.actor.h>420)
+  assert.ok(Math.abs(dark.victim.x-650)<50)
+ }
+})
+test('unicorn cleanses the weakest ratio, moon whale protects the front',()=>{
+ for(const i of [24,103]){
+  const {b,actor,victim}=encounter(i)
+  Object.assign(victim,{d:1,h:100,stun:40,weak:20,dot:45,tick:1})
+  const front={...victim,h:300,uid:3,x:730}
+  b.units.push(front)
+  tick(b)
+  assert.equal(actor.aim,i===24?700:730)
+  if(i===24)assert.ok(victim.ward&&victim.dot===0&&victim.stun===0&&!front.ward)
+  else assert.ok(front.ward&&front.regen&&victim.stun>0&&!victim.ward)
+ }
+})
+test('phoenix can return from lethal damage only once per deployment',()=>{
+ const {b,actor,victim}=encounter(0)
+ victim.i=25;victim.h=1
+ tick(b)
+ assert.equal(victim.h,200)
+ actor.wait=0;victim.h=1
+ tick(b)
+ assert.ok(!b.units.includes(victim))
+})
+
+test('moon whale ward and regeneration expire after two seconds across a saved snapshot',()=>{
+ const {b,actor,victim}=encounter(103)
+ victim.d=1
+ tick(b)
+ actor.wait=10
+ const restored=JSON.parse(JSON.stringify(b))
+ const target=restored.units[1],hp=target.h
+ assert.ok(target.ward>0)
+ for(let n=0;n<98;n++)tick(restored)
+ assert.ok(target.ward>0&&target.regen===1)
+ assert.equal(target.h,hp+3*Math.ceil(actor.p*.09))
+ tick(restored)
+ assert.equal(target.ward,0)
+ assert.equal(target.regen,0)
+ assert.equal(target.h,hp+4*Math.ceil(actor.p*.09))
+})

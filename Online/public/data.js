@@ -115,7 +115,61 @@ for(let i=0;i<names.length;i++){
 
  range[i]=support(i)?210:ranged(i)?225:78
 }
+// Each entry pairs an animal motif with its delivery and combat trait.
+// Rows follow the same catalogue order as abilities (10 per line).
+const signaturesById=`
+paw.jump.crush snow.slide.chill bamboo.wall.brace note.ripple.tempo ember.orbit.burn paw.cross.rush shield.wall.escort nut.arc.crush leaf.volley.split wool.blanket.guard
+fang.ripple.fear paw.pack.pack feather.dive.crush claw.cross.bleed shell.wall.brace ember.volley.split snow.dive.mark star.rain.split ice.shatter.chill antler.grow.regen
+feather.spiral.gust drop.tide.gust snow.stream.chill soul.orbit.charm horn.shaft.cleanse flame.phoenix.rebirth crown.storm.thunder fang.abyss.devour claw.hunt.bleed leaf.grove.bloom
+fang.cross.rush nut.volley.split spike.orbit.brace wood.wall.escort stone.tide.skip stone.burrow.crush claw.hunt.mark mist.cloud.weaken fang.hunt.bleed wool.orbit.rest
+horn.jump.crush mud.blanket.brace horn.cross.gust feather.jump.rush hoof.kick.crush note.shout.fear drop.volley.skip sun.shaft.dawn feather.fan.weaken drop.pool.purity
+tongue.lash.pull scale.lash.gust fang.coil.weaken shell.spiral.brace claw.pincer.pull ice.wall.escort note.tide.weaken ink.cloud.blind drop.surge.gust fang.dive.hunt
+leaf.orbit.antidote paw.pincer.crush moon.blanket.rest wood.cross.rush spike.lash.mark stone.ripple.gust horn.dive.split drop.shatter.chill hoof.pack.pack snow.blanket.brace
+hoof.slide.rush sand.spiral.blind wool.pool.warm fang.slide.split hoof.jump.mark claw.slide.rush snow.hunt.chill moon.hunt.hunt fang.pack.pack eye.orbit.escort
+petal.tide.chill feather.cross.split note.echo.echo feather.spiral.grace feather.dive.mark fang.spiral.bleed tongue.stream.pull fang.volley.bleed spike.dive.weaken shell.cross.brace
+spark.ripple.chill drop.pack.pack ice.spiral.split horn.wall.brace claw.pincer.crush moon.dive.charm snow.cloud.gust flame.fan.burn petal.grove.flower feather.rain.mark
+spark.chain.split ice.shatter.freeze wood.grove.root moon.tide.lullaby paw.ripple.rush seed.volley.mark honey.wall.escort leaf.blanket.herbs coin.tide.skip honey.dive.bleed
+sand.jump.blind drop.rain.rain paw.slide.crush bubble.wall.brace seed.arc.burn drop.grow.dew claw.dive.hunt note.fan.luck moon.wall.brace snow.arc.chill
+spike.pool.weaken shell.fan.brace ice.volley.split mist.arc.weaken paw.hunt.mark scale.cross.gust star.cloud.fear leaf.slide.rush star.shatter.burn drop.dive.split
+wood.blanket.brace stone.kick.crush spike.ripple.bleed petal.spiral.pollen ember.shatter.burn spike.volley.mark paw.pack.rush scale.dive.pull nut.rain.crush antler.wall.escort
+star.orbit.mark feather.slide.gust leaf.wall.escort moon.orbit.feast bubble.arc.skip spark.orbit.beacon flame.lash.burn bubble.orbit.brace snow.pack.pack ember.arc.burn
+sand.tide.blind antler.shaft.snowfall petal.cross.bleed honey.stream.nectar stone.shatter.crush wool.wall.escort drop.shaft.gust silk.wall.brace vine.coil.pull note.ripple.gust
+shield.pack.escort eye.stream.weaken spike.fan.split maple.rain.maple moon.cross.charm feather.rain.bleed flame.burrow.burn spark.jump.rush eye.abyss.pull claw.cross.crush
+mist.hunt.blind ice.stream.chill fang.fan.burn scale.jump.gust spark.shatter.rush antler.cross.bleed star.dive.mark feather.shaft.plume ice.blanket.escort jade.grow.jade
+coral.shatter.split ice.fan.chill soul.rain.burn lotus.pool.lotus spark.shout.fear shield.shaft.brace moon.arc.charm star.tide.gust sun.shatter.burn lotus.phoenix.burn
+star.chain.split clock.ripple.time drop.surge.deluge butterfly.orbit.revival mist.storm.chill coin.wall.brace fang.eclipse.hunt flame.rain.burn star.stream.split antler.grove.ancient`.trim().split(/\s+/).map(code=>{
+ const [motif,path,trait]=code.split('.')
+ return {motif,path,trait}
+})
+const traits={
+ crush:'첫 타격 +20%',chill:'1초 둔화',brace:'첫 타격 시 보호막',burn:'화상 중인 적에게 +15%',rush:'공격 후 대기 8% 감소',
+ escort:'공격 시 약한 아군 보호',split:'뒤쪽 1명 추가 타격',fear:'적의 다음 공격 지연',pack:'동료 근처에서 피해 +15%',
+ bleed:'3타마다 추가 피해',mark:'체력 높은 적에게 +15%',gust:'추가 밀치기',charm:'다음 공격 지연',
+ rebirth:'빈사 시 한 번 재기',thunder:'3타마다 낙뢰로 기절',devour:'당기고 결손 체력 6% 회복',skip:'가까운 적에게 튕김',
+ weaken:'공격력 2초 약화',pull:'적을 끌어당김',blind:'공격 지연 및 둔화',hunt:'빈사인 적에게 추가 피해',freeze:'3타마다 동결',
+ root:'공격 시 아군 재생',time:'세 번째 타격에 주변도 정지',deluge:'주변 적도 밀어냄',rest:'3타마다 체력 회복'
+}
+// Target rule, benefit, optional secondary benefit. Chorus still heals its group.
+const remedies={
+ tempo:['weak','haste'],guard:['weak','ward'],regen:['front','regen'],cleanse:['weak','cleanse','ward'],
+ bloom:['weak','regen','urgent'],rest:['near','urgent'],dawn:['front','haste'],purity:['weak','cleanse'],
+ antidote:['front','cleanse'],warm:['near','ward'],echo:['weak','echo'],grace:['far','haste'],
+ flower:['weak','regen'],lullaby:['front','ward','regen'],herbs:['near','regen'],rain:['far','cleanse'],
+ dew:['far','regen'],luck:['weak','haste','urgent'],pollen:['near','regen','haste'],feast:['weak','urgent'],
+ beacon:['far','ward'],snowfall:['front','cleanse','regen'],nectar:['front','haste','regen'],maple:['weak','ward','regen'],
+ plume:['front','ward','haste'],jade:['front','urgent','cleanse'],lotus:['near','cleanse','haste'],
+ revival:['weak','urgent','ward'],ancient:['front','regen','echo']
+}
+function skillInfo(i){
+ const {trait}=signaturesById[i],rule=remedies[trait]
+ if(!rule||!['heal','chorus'].includes(kind(i)))return effects[kind(i)]+' · '+traits[trait]
+ const [who,...perks]=rule
+ const focus={weak:'체력 비율 최저',near:'가장 가까운',far:'가장 먼',front:'최전방'}[who]
+ const labels={haste:'공격 가속',ward:'보호막',regen:'지속 회복',urgent:'위급 시 증폭',cleanse:'상태 정화',echo:'두 번째 대상 추가 회복'}
+ return (kind(i)==='chorus'?'범위 회복 · ':'회복 · ')+focus+' 아군 '+perks.map(k=>labels[k]).join(' + ')
+}
+
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]
-if(typeof module!=='undefined')module.exports={isElimination,canOpenShop,collectionGoals,ticketPrice,affinity,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,manaCap,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
+if(typeof module!=='undefined')module.exports={signaturesById,remedies,skillInfo,isElimination,canOpenShop,collectionGoals,ticketPrice,affinity,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,manaCap,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}

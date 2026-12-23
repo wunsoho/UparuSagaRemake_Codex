@@ -180,7 +180,9 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
    plume(origin+r*Math.cos(a),-6+r*Math.sin(a),a,22*glow,4,hue)
   }
  }
- if(p>.28){
+ const own=!basic&&['aegis','thorn','guard'].includes(k)
+ const custom=!basic&&(u.heal||i===27||i===196||i===168)
+ if(p>.28&&!custom){
   const head=origin+(dx-origin)*flight,alt=dy*flight-14*Math.sin(flight*Math.PI)
   const beam=Math.atan2(dy,dx-origin)
   const span=Math.hypot(dx-origin,dy)
@@ -286,7 +288,7 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
   }
   c.restore()
  }
- if(burst>0){
+ if(burst>0&&!custom){
   c.save();c.translate(dx,dy)
   c.globalAlpha*=burst
   const radius=basic?32:legendary?91:58
@@ -312,6 +314,144 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
    if(j%4===0)sparkle(xx,yy,3+j%6,'white')
   }
   c.restore()
+ }
+ if(!basic&&p>.15){
+  const anchor=signaturesById[i].path==='wall'||own
+  wildFX(i,p,anchor?0:dx,anchor?0:dy,u.heal,showcase)
+ }
+ c.restore()
+}
+
+// Local silhouettes for the animals' projectiles and healing particles.
+const wildMarks={}
+function mark(keys,d,tint){
+ const outline=new Path2D(d)
+ for(const key of keys.split(' '))wildMarks[key]={outline,tint}
+}
+mark('paw','M-7 6Q-9 3 0 -3Q10 3 7 6Q3 9 0 7Q-4 9 -7 6M-8 -1a2 3 0 1 0 0 -6a2 3 0 1 0 0 6M0 -4a2 3 0 1 0 0 -6a2 3 0 1 0 0 6M8 -1a2 3 0 1 0 0 -6a2 3 0 1 0 0 6','#ffc892')
+mark('snow','M0 -11L2 -4L9 -6L5 0L9 6L2 4L0 11L-2 4L-9 6L-5 0L-9 -6L-2 -4Z','#84dfff')
+mark('bamboo','M-3 10V-10H3V10ZM-5 0H5M2 -1Q6 -10 11 -8Q9 -2 2 -1','#7ed751')
+mark('note','M-4 5V-7L7 -10V1a4 3 0 1 1 -2 -2V-6L-2 -4V5a4 3 0 1 1 -2 -2Z','#ff98cc')
+mark('ember flame','M1 10Q-13 7 -5 -5L-3 0Q2 -4 0 -12Q14 1 4 9Q6 2 1 0Q-3 4 1 10','#ff742e')
+mark('shield','M0 -10L9 -6Q9 6 0 11Q-9 6 -9 -6Z M0 -7V7','#52cfa8')
+mark('nut','M-7 -4Q-8 5 0 10Q8 5 7 -4ZM-9 -4Q-9 -10 0 -9Q9 -10 9 -4ZM0 -9L2 -12','#d78735')
+mark('leaf seed','M-8 8Q-12 -5 9 -10Q9 10 -8 8L4 -5Z','#6ad26a')
+mark('wool mist','M-8 5Q-15 -1 -7 -4Q0 -14 6 -5Q14 -4 9 4Q5 8 -8 5','#dfcaff')
+mark('fang horn spike','M-5 -10Q0 1 8 10Q-10 6 -9 -9Z','#ffd895')
+mark('feather','M-9 10Q-6 -10 9 -11L7 -3L2 0L7 -1Q6 5 -6 7L4 -5Z','#9adfff')
+mark('claw','M-10 8Q-7 -5 -1 -10L-6 6ZM-3 9Q0 -6 6 -10L1 7ZM4 9Q6 -4 12 -8L8 7Z','#ffe399')
+mark('shell scale','M0 -10L9 -5V5L0 10L-9 5V-5ZM0 -5L4 0L0 5L-4 0Z','#68dabe')
+mark('star','M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z','#ffe38a')
+mark('ice jade','M0 -12L6 -1L2 10L-5 4L-6 -3ZM0 -12L-1 1L2 10M-6 -3L-1 1L6 -1','#6df4ed')
+mark('antler coral','M-1 10L-2 0L-8 -3L-10 -9L-5 -4L-2 -3L-1 -12L2 -10L1 0L5 -2L8 -8L8 0L2 4L2 10Z','#efb869')
+mark('drop','M0 -11Q-14 6 0 9Q14 6 0 -11','#56dfff')
+mark('soul','M-8 6Q-12 -7 0 -5Q6 -4 8 -11Q11 4 -3 9Q3 4 0 0Q-7 -3 -8 6','#e38fff')
+mark('crown','M-8 7L-11 -6L-4 -1L0 -10L4 -1L11 -6L8 7ZM-7 3H7','#ffbc31')
+mark('wood','M-8 -8L5 -9Q13 -5 7 9L-7 8Q-12 0 -8 -8M-7 1H6','#ba7341')
+mark('stone mud sand','M-9 2L-5 -7L3 -9L9 -1L6 6L-5 8ZM-5 -7L1 -2L9 -1L1 -2L-5 8','#d79557')
+mark('hoof','M-9 -9L-4 -9V3Q0 8 4 3V-9H9V4Q0 16 -9 4Z','#ffa566')
+mark('sun','M-10 0L-6 -3L-7 -8L-2 -6L0 -11L3 -6L8 -8L6 -3L11 0L6 3L8 8L3 6L0 11L-3 6L-8 8L-6 3Z','#ffad24')
+mark('tongue','M-10 5Q-3 -6 3 -4Q12 -4 8 2Q6 5 2 1Q0 -1 -10 5','#ff6889')
+mark('ink','M-9 -5Q-1 -6 1 -11Q3 -4 10 -5Q7 1 11 7Q1 3 -4 10Q-3 4 -11 3Z','#433075')
+mark('moon','M5 -10A11 11 0 1 0 10 5A10 10 0 0 1 5 -10','#ffdf81')
+mark('eye','M-11 0Q0 -13 11 0Q0 13 -11 0ZM0 -5L2 0L0 5L-2 0Z','#ca67ff')
+mark('petal lotus','M0 9Q-11 -5 -2 -10L0 -6L3 -10Q12 -4 0 9','#ff9fc9')
+mark('spark','M1 -11L-7 2H-1L-3 11L8 -3H2L6 -11Z','#9eeaff')
+mark('honey coin bubble clock','M10 0A10 10 0 1 0 -10 0A10 10 0 1 0 10 0M-6 -2Q-5 -6 -1 -6','#ffd557')
+mark('silk vine','M-9 7Q-12 -3 0 -2Q8 -1 7 -10Q13 1 0 2Q-8 1 -9 7','#8ade77')
+mark('maple','M0 11L-1 5L-10 3L-7 0L-10 -6L-3 -3L0 -11L3 -3L10 -6L7 0L10 3L1 5Z','#ff794a')
+mark('butterfly','M0 2Q-13 -17 -10 -2L-6 2Q-11 12 0 4Q11 12 6 2L10 -2Q13 -17 0 2','#fb91ff')
+function wildFX(i,p,dx,dy,heal,large){
+ const {motif,path}=signaturesById[i]
+ const {outline,tint}=wildMarks[motif]
+ const hue=motif==='bubble'?'#7eeaff':motif==='clock'?'#aa99ff':tint
+ const q=unitInterval((p-.21)/.44),impact=unitInterval((p-.48)/.52)
+ const pulse=Math.sin(Math.PI*p),tau=2*Math.PI
+ function stamp(x,y,s,a=0){
+  c.save();c.translate(x,y);c.rotate(a);c.scale(s,s)
+  c.fillStyle=hue;c.strokeStyle='#fff5cb';c.lineWidth=1.05
+  c.fill(outline);c.stroke(outline);c.restore()
+ }
+ c.save()
+ c.globalAlpha*=Math.min(1,p*6,(1-p)*5)
+ const n=large?7:4
+ if(heal){
+  radiance(dx,dy,75,hue,.48*pulse)
+  if(path==='tide'||path==='pool'){
+   for(let j=0;j<3;j++){
+    c.strokeStyle=hue;c.lineWidth=2;c.beginPath()
+    c.ellipse(dx,dy+39-j*9,14+72*q-j*5,6+q*9,0,p*5+j,p*5+j+5);c.stroke()
+   }
+   if(motif==='moon')stamp(dx,dy-87,2*pulse)
+  }
+  if(motif==='butterfly'){
+   for(const d of [-1,1])for(let j=0;j<6;j++)
+    plume(dx,dy,d*(.35+j*.21)+Math.PI*(d===-1?1:0),97*pulse,28,hue,d*30)
+  }
+ }
+ if(path==='abyss'){
+  const r=60*pulse
+  c.save();c.translate(dx,dy);c.rotate(-p*5)
+  radiance(0,0,r*1.7,'#9a42ff')
+  c.fillStyle='#160728';c.beginPath();c.arc(0,0,r*.63,0,tau);c.fill()
+  for(let j=0;j<9;j++){
+   c.rotate(tau/9);plume(r*.49,0,1.1,r*1.7,21,'#be69ff',-r*.43)
+   stamp(r*.79,0,pulse*.84,1.6)
+  }
+  c.restore()
+  for(let j=0;j<5;j++){
+   const f=(p*1.6+j*.2)%1
+   radiance(dx*(1-f),dy*(1-f)+Math.sin(f*Math.PI)*(j-2)*15,13,'#a760ff')
+  }
+ }else if(path==='storm'&&i===26){
+  stamp(dx,dy-91,2*pulse)
+  for(let j=-1;j<=1;j++)radiance(dx+j*34,dy-98,40,'#ffc03e',.48)
+ }else if(path==='eclipse'){
+  radiance(dx,dy,93,'#ff6643')
+  c.beginPath();c.arc(dx,dy,46*pulse,0,tau);c.fillStyle='#200d38';c.fill()
+  for(const sign of [-1,1])for(let j=-2;j<=2;j++)stamp(dx+j*17,dy+sign*(66-48*q),1.2,sign>0?Math.PI:0)
+ }else if(path==='grove'||path==='grow'){
+  for(let j=-2;j<=2;j++){
+   const x=dx+j*26,h=(90-14*Math.abs(j))*q
+   c.strokeStyle='#91eb83';c.lineWidth=3;c.beginPath();c.moveTo(x,dy+43);c.quadraticCurveTo(x-18,dy+32-h*.5,x,dy+43-h);c.stroke()
+   stamp(x,dy+43-h,1.25*q,j*.37)
+  }
+ }else if(path==='shaft'){
+  c.fillStyle=fade(dy-150,200,hue+'00',hue+'99','#fff9cacc')
+  c.fillRect(dx-24*q,dy-150,48*q,188)
+  for(let j=0;j<n;j++)stamp(dx+Math.sin(j*11)*46,dy+40-(j*29+p*152)%145,.94,j*.28)
+ }else if(path==='pool'||path==='blanket'||path==='wall'){
+  const wall=path==='wall'
+  for(let j=-3;j<=3;j++){
+   const angle=j*.46
+   const h=path==='pool'?32:wall?0:-4
+   stamp(dx+Math.sin(angle)*64,dy+h+Math.cos(angle)*(wall?-62:path==='pool'?9:-42)*q,1.42*q,angle)
+  }
+ }else if(path==='lash'){
+  for(const w of [9,4]){c.strokeStyle=w===9?hue:'#fffacd';c.lineWidth=w;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(dx*.55,dy*.5+50*Math.sin(p*tau),dx*q,dy*q);c.stroke()}
+  stamp(dx*q,dy*q,1.3)
+ }else{
+  for(let j=0;j<n;j++){
+   const b=j/(n-1)-.5,a=b*tau+p*4
+   const f=unitInterval((p-.16-j*.032)/.42),arc=Math.sin(f*Math.PI)
+   let x=dx*f,y=dy*f,s=1,rot=0
+   switch(path){
+    case 'rain':x=dx+b*150;y=dy-152+190*f;rot=Math.PI;break
+    case 'orbit':x=dx+69*Math.cos(a);y=dy+55*Math.sin(a);rot=.35*Math.sin(a);break
+    case 'spiral':x=dx+71*Math.cos(a+p*4);y=dy+50-115*p+24*Math.sin(a+p*4);break
+    case 'ripple':case 'echo':case 'shout':x=dx*f+Math.cos(a)*16;y+=b*108*f;rot=b;break
+    case 'tide':case 'surge':x=dx*f+b*104;y+=21*Math.sin(j+p*8);rot=b*2;break
+    case 'arc':case 'jump':case 'dive':case 'kick':y-=(path==='dive'?115:path==='arc'?90:53)*arc;rot=f*4;s=1.25;break
+    case 'burrow':case 'shatter':x=dx+b*126;y=dy+43-70*arc;rot=b*2;break
+    case 'cloud':x=dx+Math.sin(a)*69;y=dy+27*Math.cos(j*17)-p*50;s=1.7;break
+    case 'cross':case 'hunt':case 'pincer':x=dx+Math.sign(b)*(1-q)*75;y=dy+b*93;rot=b*2;break
+    case 'fan':case 'volley':case 'phoenix':y+=b*(path==='fan'?170:88)*arc;rot=b*2;break
+    case 'coil':case 'stream':case 'chain':y+=25*Math.sin(j+f*tau)*arc;rot=f*2;break
+    case 'pack':case 'slide':y+=32+(j%2?10:-10);rot=1.3;break
+    case 'storm':x=dx+b*112;y=dy-114+Math.sin(j*16)*16;break
+   }
+   stamp(x,y,s*(.55+.55*pulse),rot)
+  }
  }
  c.restore()
 }

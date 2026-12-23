@@ -636,7 +636,7 @@ function summonShop(){
  btn('일반 소환권 사용  × '+save.normalTickets,457,635,365,()=>purchase('ticket'),teal,save.normalTickets>0&&!buying)
 }
 
-const combat=createCombat({isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
+const combat=createCombat({signaturesById,remedies,isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
 let simulation=null,stamp=0,displayTime=0,received=0,poll=null
 const horizon=4000
 // Use the server's exact combat rules, but never grant rewards on the client.
@@ -1808,7 +1808,7 @@ function draw(){
  }
  if(hit)c.globalAlpha=1-hit*.52
  const moving=playing&&u.velocity>0&&!u.stun
- const basic=!u.heal&&(u.aim===leftBase||u.aim===rightBase||
+ const basic=!u.heal&&(support(u.i)&&kind(u.i)!=='aegis'||u.aim===leftBase||u.aim===rightBase||
    kind(u.i)==='stun'&&u.strikes%3!==0||kind(u.i)==='dash'&&u.strikes>1)
  const action=phase<1?(basic?1:2):hit?4:moving?3:0
  const progress=phase<1?phase:hit?1-hit:moving?cycle:beat/13
@@ -1817,9 +1817,10 @@ function draw(){
  if(u.assist){box(x-43,y-size-49,86,25,'#19506f');txt('친구 지원',x,y-size-36,16,gold)}
  crest(c,u.i,x-47,y-size-14,14)
  roleBadge(c,u.i,x+47,y-size-14,15)
- bar(x-34,y-size-20,68,u.h/u.max,u.d>0?'#50efcb':'#ff799b');if(u.dot>0||u.slow>0||u.stun>0){
+ bar(x-34,y-size-20,68,u.h/u.max,u.d>0?'#50efcb':'#ff799b');if(u.ward>0)box(x-31,y-size-19,62*Math.min(1,u.ward/u.max),4,'#a4f6ff',2)
+ if(u.dot>0||u.slow>0||u.stun>0||u.weak>0||u.haste>0||u.regen>0){
  box(x-32,y-size-52,64,28,ink)
- txt(u.stun>0?'기절':u.slow>0?'감속':u.dotType==='fire'?'화상':'중독',x,y-size-38,17,gold)
+ txt(u.stun>0?'기절':u.slow>0?'감속':u.dot>0?(u.dotType==='fire'?'화상':'중독'):u.weak>0?'약화':u.haste>0?'가속':'재생',x,y-size-38,17,gold)
  }
  if(u.chief&&playing)bossScene(u,x,y-size*.5,phase,ground,true)
  if(phase<1&&u.aim!=null){
@@ -2035,7 +2036,7 @@ function inspect(i){
  if(theater)return showcaseHero(i)
  buttons=[]
  const r=rank(i),l=save.lv[i],{health,attack}=stats(i,l),color=colors[r]
- const effect=effects[kind(i)]
+ const effect=skillInfo(i)
  box(0,0,1280,720,'#243b25cc',0)
  box(164,75,952,630,color,28);box(168,79,944,622,fade(79,622,'#4c835f','#244e40'),25)
  roleBadge(c,i,255,157,21)
@@ -2060,7 +2061,7 @@ function inspect(i){
  box(x,y,220,73,fade(y,73,'#133b36','#255644'),23);txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
  })
  txt(skill(i)+'  ·  속도 '+speed[i],815,406,24,color)
- txt(effect,815,464,21)
+ txt(effect,815,464,21,'white',465)
  txt('리더  ·  '+auraText(i),380,586,20,gold)
  if(page==='deck'&&save.owned.includes(i)){
  const used=save.deck.includes(i),parts=save.fragments[i]||0
