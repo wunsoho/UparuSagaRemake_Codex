@@ -1,7 +1,7 @@
 const combat=require('./public/combat')
 const {isElimination,canOpenShop,missions,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
 const economy=require('./economy')
-module.exports=function(save,state={}){
+module.exports=function(save,state={},guest=false){
 save.owned??=[0,1,2,3,4]
 save.deck??=save.owned.filter(i=>i!==save.out).slice(0,4)
 save.tickets??=1
@@ -74,7 +74,7 @@ return function(action='',v,now=performance.now(),ally){
  if(save.daily?.day!==clock.day)save.daily={day:clock.day,count:missions.map(()=>0),claimed:[]}
  // A new document starts at the title. Never simulate an abandoned battle
  // or award a result while opening the game.
- if(action==='title'){
+ if(action==='title'||guest&&page!=='title'){
   page='title';region=stage=0;units=[];cd=undefined
   serial=count=time=acc=0;next=1;bossSent=false
   mana=home=away=win=payout=undefined
@@ -141,3 +141,7 @@ return function(action='',v,now=performance.now(),ally){
  return {serial,bossSent,save,clock,payout,next,acc,bonus,notice,page,stage,region,units,mana,cd,time,count,home,away,win}
 }
 }
+
+// A guest can still use the title screen, attendance and its summon shop.
+const titleActions=new Set(['','title','checkin','collect','voucher','redeem',...economy.offers.keys()])
+module.exports.guestAllowed=action=>titleActions.has(action)||action.startsWith('fuse-')

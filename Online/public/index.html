@@ -213,11 +213,32 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
 <button type="button">공지사항 보기</button><button type="submit">완료</button>
 </form></dialog>
 <dialog id="bulletin" aria-labelledby="newsTitle"><form method="dialog">
-<h2 id="newsTitle">새잎 원정대 소식</h2>
-<p>여섯 월드에 전용 음악이 생겼어요. 설정에서 음악과 효과음의 크기를 따로 조절해 보세요.</p>
-<p>새로 만난 친구는 도감과 덱에 <b>NEW</b>가 붙어요. 상세 정보를 열면 표시가 사라져요.</p>
-<label><input type="checkbox"> 오늘 하루 보지 않기</label>
-<button type="submit">확인</button></form></dialog>
+ <header class="dispatch">
+  <div><span>✦　숲에서 온 편지　✦</span><h2 id="newsTitle">새잎 원정대 소식</h2></div>
+  <div class="messenger" aria-hidden="true">
+   <svg viewBox="0 0 120 90">
+    <defs>
+     <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fffde5"/><stop offset="1" stop-color="#ffc567"/></linearGradient>
+     <radialGradient id="seal"><stop stop-color="#ffad72"/><stop offset="1" stop-color="#bf2835"/></radialGradient>
+    </defs>
+    <g stroke="#935121" stroke-linejoin="round" stroke-width="2">
+     <path d="M6 28L56 3Q60 1 64 3L114 28V81H6Z" fill="#d88538"/>
+     <path d="M14 54V13H106V54" fill="#fffee5"/>
+     <path d="M6 28L60 60L114 28V81H6Z" fill="url(#paper)"/>
+     <path d="M6 81L60 47L114 81Z" fill="url(#paper)"/>
+     <circle cx="60" cy="54" r="16" fill="url(#seal)" stroke="#ffda75"/>
+     <path d="M53 61Q50 44 69 46Q68 63 53 61L64 51" fill="#fff499" stroke="#ad4426"/>
+    </g>
+   </svg>
+  </div>
+ </header>
+ <div class="newsItems">
+  <section><canvas data-art="magic" width="96" height="96" aria-hidden="true"></canvas><div><h3>여섯 월드, 여섯 곡</h3><p>월드마다 다른 음악이 흘러요. 설정에서 음악과 효과음의 크기를 따로 조절해 보세요.</p></div></section>
+  <section><canvas data-art="book" width="96" height="96" aria-hidden="true"></canvas><div><h3>새로 만난 친구 <b>NEW</b></h3><p>도감과 덱에 새 친구가 표시돼요. 상세 정보를 열면 표시가 사라져요.</p></div></section>
+  <section><canvas data-art="user" width="96" height="96" aria-hidden="true"></canvas><div><h3>모험은 로그인 후에</h3><p>이 기기에서 가입하면 게스트로 모은 친구와 재화를 이어받아요.</p></div></section>
+ </div>
+ <footer><label><input type="checkbox"> 오늘 하루 보지 않기</label><button type="submit">확인</button></footer>
+</form></dialog>
 <script src="/sound.js"></script><script src="/presentation.js"></script>
 <script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script src="/community.js"></script><script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn)
@@ -670,6 +691,13 @@ async function sync(){
  if(!next.partial){
   soundtrack.select(page==='title'||page==='map'?0:region)
   rewardChanges(previousSave)
+  if(a==='title'){
+   try{
+    const resume=sessionStorage.getItem('leaf.startOnce')
+    sessionStorage.removeItem('leaf.startOnce')
+    if(resume&&username)send('map')
+   }catch{}
+  }
   loginNews()
  }
    }catch(err){
@@ -695,7 +723,13 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('online',refreshGame)
 const accountBox=document.getElementById('accountBox'),form=document.getElementById('accountForm')
 const fields=form.elements
-let authMode
+let authMode,adventureLogin=false
+function startAdventure(){
+ if(username)return send('map')
+ adventureLogin=true
+ account('login')
+}
+accountBox.addEventListener('close',()=>{adventureLogin=false})
 function account(mode=username?'logout':'login'){
  authMode=mode
  const register=mode==='register',logout=mode==='logout'
@@ -703,6 +737,7 @@ function account(mode=username?'logout':'login'){
  accountError.textContent=''
  accountTitle.textContent=logout?username+' 님':register?'회원가입':'로그인'
  accountHint.textContent=logout?'이 기기에서 로그아웃하면 게스트로 돌아갑니다.':register?'현재 게스트 기록을 새 계정에 연결합니다. 비밀번호 찾기는 아직 지원하지 않습니다.':'계정의 진행도를 불러옵니다. 이 기기의 게스트 기록은 따로 유지됩니다.'
+ if(adventureLogin&&!register)accountHint.textContent='모험을 시작하려면 로그인해 주세요. 처음이라면 회원가입으로 이 기기의 게스트 기록을 이어갈 수 있어요.'
  credentials.hidden=logout
  fields.namedItem('name').disabled=fields.password.disabled=logout
  fields.password.autocomplete=register?'new-password':'current-password'
@@ -733,6 +768,7 @@ form.onsubmit=async e=>{
   const result=await res.json()
   if(!res.ok){accountError.textContent=result.error;return}
   if(authMode==='register')localStorage.removeItem('leafKey')
+  if(result.key&&adventureLogin){try{sessionStorage.setItem('leaf.startOnce','1')}catch{}}
   if(result.key)localStorage.leafSession=result.key
   else localStorage.removeItem('leafSession')
   location.reload()
@@ -1691,7 +1727,7 @@ function draw(){
  ;[4,1,5,0,2].forEach((i,j)=>{let x=240+j*200;box(x-75,490,150,24,'#69471f44');icon(i,x,504+6*Math.sin(performance.now()/280+j),j==2?254:174)})
  attendanceButton(48,45,220)
  btn(username?'내 계정':'로그인 · 회원가입',958,45,298,()=>account(),'#38538a')
- btn('모험 시작   ▶',465,568,350,()=>send('map'))
+ btn('모험 시작   ▶',465,568,350,startAdventure)
  return}
 
  if(['map','deck'].includes(page)){
@@ -2158,7 +2194,7 @@ function mobileControls(now){
   }else if(page==='title'){
    sub.textContent='✦  숲을 지키는 작은 친구들  ✦'
    title.textContent='새잎 원정대'
-   add('모험 시작   ▶',()=>send('map'),true)
+   add('모험 시작   ▶',startAdventure,true)
    add(save.claimDay===clock.day?'출석 완료':'출석 보상',()=>attendanceOpen=true)
    add(username?'내 계정':'로그인 · 가입',()=>account())
   }else if(page==='map'){
@@ -2247,6 +2283,7 @@ for(const [selector,key] of [['#missions h2','tasks'],['#accountTitle','user'],[
  badge.width=badge.height=96;badge.className='headingBadge'
  decorateBadge(badge,key);heading.before(badge)
 }
+for(const badge of bulletin.querySelectorAll('[data-art]'))decorateBadge(badge,badge.dataset.art)
 txt('원정대 준비 중…',640,350,32)
 // Run the first server request in parallel with the three title sheets.
 sync()

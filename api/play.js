@@ -93,6 +93,7 @@ module.exports=async function play(req,res){
     if(!account)return [401,{}]
     id=account.player;username=account.name
    }
+   if(!username&&!engine.guestAllowed(action))return [403,{error:'로그인이 필요합니다.'}]
    const row=id&&(await client.query('SELECT state,stamp FROM leaf_players WHERE id=$1 FOR UPDATE',[id])).rows[0]
    if(!row&&session)throw Error('Missing player')
    if(!row)id=random()
@@ -108,7 +109,7 @@ module.exports=async function play(req,res){
    }
    const elapsed=row?Math.max(0,now-Number(row.stamp)):0
    const migrating=!!state.save?.evolved
-   const result=engine(state.save||{open:0,g:0,lv:[],out:4},state)(action,value,elapsed,ally)
+   const result=engine(state.save||{open:0,g:0,lv:[],out:4},state,!username)(action,value,elapsed,ally)
    if(!row)await client.query('INSERT INTO leaf_players VALUES($1,$2,$3)',[id,result,now])
    else if(migrating||action||state.page==='fight')await client.query('UPDATE leaf_players SET state=$1,stamp=$2 WHERE id=$3',[result,now,id])
    if(!session)res.setHeader('X-Player',id)

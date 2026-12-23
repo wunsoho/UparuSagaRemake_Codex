@@ -135,3 +135,47 @@ body.intro #mobileTop strong{color:#fff4b1;paint-order:stroke fill;-webkit-text-
 @media(orientation:portrait){
  #gear{top:max(6px,env(safe-area-inset-top));bottom:auto;right:max(6px,env(safe-area-inset-right));width:36px;height:36px;padding:4px}
 }
+
+/* A letter from the expedition. Keep actions visible while the articles scroll. */
+#bulletin{width:min(454px,94vw);padding:0;background:#fff4d8;color:#57412e;overflow:hidden;line-height:1.42;box-shadow:0 0 0 2px #724128,0 5px #a16533,0 20px 48px #132d2977}
+#bulletin form{display:flex;flex-direction:column;max-height:min(88dvh,calc(var(--screen) - var(--top) - var(--bottom) - 28px))}
+.dispatch{position:relative;isolation:isolate;display:flex;align-items:center;min-height:110px;padding:0 6%;border-bottom:3px solid #eeb959;background:linear-gradient(100deg,#103e39 4%,#194935c9 48%,#376a4300),url(/1.png) left top / 200% auto;overflow:hidden}
+.dispatch span{font:15px Jua,sans-serif;color:#ffe297;text-shadow:0 2px #143c33}
+#bulletin h2{font-size:clamp(23px,6.3vw,33px);color:#fff8cc;text-shadow:0 3px #173931,0 0 8px #134f39}
+.messenger{position:absolute;width:39%;height:100%;right:1%;top:0;background:radial-gradient(ellipse,#ffffc6c9,transparent 70%)}
+.messenger:before{content:'';position:absolute;width:106px;aspect-ratio:1;left:50%;top:48%;transform:translate(-50%,-50%);background:url(/0.png) 100% 50% / 300% 300%;filter:drop-shadow(0 3px 3px #50351f66)}
+.messenger:after{content:'✦';position:absolute;top:27%;right:8%;font-size:23px;color:#fff7b0;text-shadow:-88px 32px #fffaba,0 0 9px #ffba27}
+.messenger svg{position:absolute;bottom:-4%;width:56px;left:46%;transform:rotate(-12deg);filter:drop-shadow(1px 3px 2px #45281055)}
+.newsItems{overflow:auto;min-height:0;overscroll-behavior:contain;padding:3px 5%;background:radial-gradient(#dca35a22 .8px,transparent 1px) 0 0 / 8px 8px}
+.newsItems section{display:flex;align-items:center;gap:14px;padding:13px 0}
+.newsItems section+section{border-top:1px dashed #daa960}
+.newsItems canvas{flex:none;width:44px;height:44px;padding:6px;background:linear-gradient(#fffbe6,#ffda92);box-shadow:0 2px #d8903a,inset 0 0 0 2px #fff7d2;border-radius:36%;transform:rotate(-6deg)}
+.newsItems section:nth-child(2) canvas{background:linear-gradient(#ecffef,#a4dfb6);box-shadow:0 2px #619c79,inset 0 0 0 2px #fff7d2;transform:rotate(6deg)}
+.newsItems h3{font:19px Jua,sans-serif;color:#205740;margin:0}
+.newsItems p{font-size:14px;margin:4px 0 0;word-break:keep-all}
+#bulletin b{font:13px Jua,sans-serif;color:white;background:#d74943;border-radius:10px;padding:1px 6px;vertical-align:middle}
+#bulletin footer{align-items:center;justify-content:space-between;padding:12px 5% 16px;border-top:1px solid #edc487;background:#ffeac0}
+#bulletin label{font:15px Jua,sans-serif;margin:0;white-space:nowrap}
+#bulletin input{accent-color:#216d55}
+#bulletin button{width:40%;margin:0;padding:8px;font-size:18px;background:linear-gradient(#30c49a,#087c67);color:white;border-color:#1b6d51;box-shadow:inset 0 2px #fffa,0 3px #0a5949}
+@media(max-width:370px){
+ .newsItems section{gap:9px}.newsItems canvas{width:32px;height:32px}
+ .dispatch{padding:0 4%}.messenger{right:0}.messenger:after{right:1%}
+ #bulletin label{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #bulletin{width:min(720px,94vw)}
+ #bulletin form{display:grid;grid-template-columns:32% 1fr;grid-template-rows:minmax(0,1fr) auto;height:min(350px,86dvh,calc(var(--screen) - var(--top) - var(--bottom) - 30px))}
+ .dispatch{grid-row:1/3;text-align:center;display:block;padding:9% 0 0;box-sizing:border-box;background:linear-gradient(#163e36 0%,#1046398c 42%,transparent),url(/1.png) top left / 290% auto;border:0}
+ #bulletin h2{font-size:clamp(18px,3.6vw,26px)}
+ .dispatch span{font-size:12px}.messenger{top:32%;height:64%;width:100%}
+ .messenger:before{width:min(40dvh,80%)}.messenger svg{width:36%}
+ .newsItems section{padding:8px 0;gap:10px}.newsItems p{font-size:13px;margin-top:2px}.newsItems h3{font-size:17px}
+ .newsItems canvas{width:32px;height:32px}
+ #bulletin footer{padding:7px 5% 10px}
+}
+@media(max-width:370px),(orientation:landscape) and (max-height:350px){
+ .newsItems section{padding:5px 0}
+ .newsItems h3{font-size:16px}
+ .newsItems p{font-size:13px;line-height:1.35;margin-top:2px}
+}

@@ -30,6 +30,8 @@ http.createServer(async(req,res)=>{
  const account=auth.lookup(req)
  if(req.headers['x-session']&&!account){res.writeHead(401);return res.end()}
  if(account)id=account.player
+ const act=url.searchParams.get('a')||''
+ if(!account&&!engine.guestAllowed(act)){res.writeHead(403);return res.end('{}')}
  let s=sessions.get(id)
  if(!s){
   let raw=id&&db.prepare('SELECT data FROM players WHERE id=?').get(id)?.data
@@ -39,11 +41,11 @@ http.createServer(async(req,res)=>{
    res.setHeader('Set-Cookie','leaf='+id+'; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax')
   }
   const data=raw?JSON.parse(raw):{lv:[],open:0,g:0,out:4}
-  s={run:engine(data.save||data,data.save?data:{}),raw}
+  s={run:engine(data.save||data,data.save?data:{},!account),raw}
   sessions.set(id,s)
  }
  s.last=Date.now()
- const act=url.searchParams.get('a'),v=Number(url.searchParams.get('v')??NaN)
+ const v=Number(url.searchParams.get('v')??NaN)
  const socialAction=url.searchParams.get('social'),target=url.searchParams.get('friend')
  let ally
  if(socialAction||act==='start'&&target){
