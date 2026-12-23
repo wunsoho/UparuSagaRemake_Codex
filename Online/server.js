@@ -12,10 +12,10 @@ http.createServer(async(req,res)=>{
  let url
  try{url=new URL(req.url,'http://game')}catch{res.writeHead(400);return res.end()}
  const p=url.pathname
- if(req.method==='GET'&&/^\/(Jua\.woff2|Jua-OFL\.txt|index\.html|storybook\.css|manifest\.webmanifest|sw\.js|community\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
+ if(req.method==='GET'&&/^\/(dispatch\.webp|Jua\.woff2|Jua-OFL\.txt|index\.html|storybook\.css|presentation\.js|sound\.js|manifest\.webmanifest|sw\.js|community\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
   const file='public'+(p==='/'?'/index.html':p)
   if(fs.existsSync(file)){
-   res.setHeader('Content-Type',(p.endsWith('.woff2')?'font/woff2':p.endsWith('.txt')?'text/plain':p.endsWith('.css')?'text/css':p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.png')?'image/png':p.endsWith('js')?'text/javascript':'text/html')+'; charset=utf-8')
+   res.setHeader('Content-Type',(p.endsWith('.webp')?'image/webp':p.endsWith('.woff2')?'font/woff2':p.endsWith('.txt')?'text/plain':p.endsWith('.css')?'text/css':p.endsWith('.webmanifest')?'application/manifest+json':p.endsWith('.png')?'image/png':p.endsWith('js')?'text/javascript':'text/html')+'; charset=utf-8')
    if(p.endsWith('.png'))res.setHeader('Cache-Control','private, max-age=86400')
    return fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res)
   }
@@ -30,6 +30,8 @@ http.createServer(async(req,res)=>{
  const account=auth.lookup(req)
  if(req.headers['x-session']&&!account){res.writeHead(401);return res.end()}
  if(account)id=account.player
+ const act=url.searchParams.get('a')||''
+ if(!account&&!engine.guestAllowed(act)){res.writeHead(403);return res.end('{}')}
  let s=sessions.get(id)
  if(!s){
   let raw=id&&db.prepare('SELECT data FROM players WHERE id=?').get(id)?.data
@@ -39,11 +41,11 @@ http.createServer(async(req,res)=>{
    res.setHeader('Set-Cookie','leaf='+id+'; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax')
   }
   const data=raw?JSON.parse(raw):{lv:[],open:0,g:0,out:4}
-  s={run:engine(data.save||data,data.save?data:{}),raw}
+  s={run:engine(data.save||data,data.save?data:{},!account),raw}
   sessions.set(id,s)
  }
  s.last=Date.now()
- const act=url.searchParams.get('a'),v=Number(url.searchParams.get('v')??NaN)
+ const v=Number(url.searchParams.get('v')??NaN)
  const socialAction=url.searchParams.get('social'),target=url.searchParams.get('friend')
  let ally
  if(socialAction||act==='start'&&target){

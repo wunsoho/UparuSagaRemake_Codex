@@ -81,3 +81,18 @@ require('node:test')('title attendance shop grants exactly one daily summon acro
  assert.deepEqual(again.save.lastDraw,player.lastDraw)
  assert.equal(again.save.purchase,version+1)
 })
+
+require('node:test')('new badges persist until inspection and duplicates never restore them',()=>{
+ const {grant}=require('./economy')
+ const save={owned:[0,1,2,3,4],lv:[],open:0,g:0}
+ engine(save)
+ grant(save,12)
+ grant(save,13)
+ grant(save,12)
+ assert.deepEqual(save.fresh,[12,13])
+ const restored=JSON.parse(JSON.stringify(save))
+ const play=engine(restored)
+ play('seen',12,0)
+ grant(restored,12)
+ assert.deepEqual(restored.fresh,[13])
+})

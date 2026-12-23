@@ -35,3 +35,20 @@ test('guest migration, sign-in, session isolation and revocation',async()=>{
  auth.close()
  db.close()
 })
+
+test('guest can collect attendance and summon on title but cannot enter adventure',()=>{
+ const engine=require('./engine')
+ for(const a of ['map','area','deck','start','summon','pause','resume','upgrade','leader']){
+  assert.equal(engine.guestAllowed(a),false,a)
+ }
+ for(const a of ['','title','checkin','free','normal','collect','redeem']){
+  assert.equal(engine.guestAllowed(a),true,a)
+ }
+ const save={open:8,lv:[],g:250}
+ const play=engine(save,{page:'fight',stage:0,time:10,home:600,away:0},true)
+ const result=play('',0,5000)
+ assert.equal(result.page,'title')
+ assert.equal(result.save.g,250)
+ assert.equal(result.save.open,8)
+ assert.equal(result.payout,undefined)
+})

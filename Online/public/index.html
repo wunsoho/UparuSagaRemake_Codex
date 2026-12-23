@@ -205,6 +205,35 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
 <button type="submit" id="accountSubmit"></button>
 <footer><button type="button" id="accountSwitch"></button><button type="button" id="accountClose">닫기</button></footer>
 </form></dialog>
+<button id="gear" hidden aria-label="설정"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg></button>
+<dialog id="preferences" aria-labelledby="settingTitle"><form method="dialog">
+<h2 id="settingTitle">원정대 설정</h2><small></small>
+<label>배경음악 <output></output><input type="range" name="music" min="0" max="100"></label>
+<label>효과음 <output></output><input type="range" name="fx" min="0" max="100"></label>
+<button type="button">공지사항 보기</button><button type="submit">완료</button>
+</form></dialog>
+<dialog id="bulletin" aria-label="새잎 원정대 소식"><form method="dialog">
+ <div class="newsCover" aria-hidden="true"><span>✦ 원정대 소식</span></div>
+ <div class="newsBody" aria-live="polite">
+  <article><small>음악 업데이트</small><h2>여섯 월드의 작은 음악회</h2>
+   <p>새잎 숲에선 ‘새잎 산책’이, 벚꽃 계곡에선 ‘꽃잎 편지’가 흘러요. 여섯 월드를 여행하며 각 지역의 곡을 찾아보세요.</p>
+   <p>화면을 한 번 터치하면 음악이 시작돼요. <strong>설정</strong>에서 곡 이름을 확인하고 배경음악과 효과음 크기를 따로 조절할 수 있어요.</p></article>
+  <article hidden><small>도감 업데이트</small><h2>새 친구를 찾아보세요!</h2>
+   <p>소환이나 합성, 보스전에서 처음 만난 친구에게 <b>NEW</b> 표시가 붙어요. 이미 보유한 친구를 다시 얻으면 조각으로 받아요.</p>
+   <p><strong>도감이나 덱 편성</strong>에서 친구를 눌러 능력치와 스킬을 살펴보세요. 확인한 친구의 표시만 사라져요.</p></article>
+  <article hidden><small>계정 안내</small><h2>소중한 원정 기록 지키기</h2>
+   <p>모험을 시작하려면 로그인이 필요해요. 처음이라면 게스트로 플레이한 <strong>같은 기기와 브라우저</strong>에서 회원가입해 주세요.</p>
+   <p>모은 친구와 재화가 새 계정에 이어져요. 기존 계정으로 로그인하면 해당 계정의 기록을 불러오며, 게스트 기록은 따로 남아요.</p></article>
+ </div>
+ <div class="newsPager" aria-label="공지 넘기기">
+  <button type="button" aria-label="이전 공지">‹</button>
+  <span></span><span></span><span></span>
+  <output>1 / 3</output>
+  <button type="button" aria-label="다음 공지">›</button>
+ </div>
+ <footer><label><input type="checkbox"> 오늘 하루 보지 않기</label><button type="submit">확인</button></footer>
+</form></dialog>
+<script src="/sound.js"></script><script src="/presentation.js"></script>
 <script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script src="/community.js"></script><script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn)
 const canvas=document.querySelector('main>canvas');let c=canvas.getContext('2d');const artURLs=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png']
@@ -412,6 +441,7 @@ function drawBossPortrait(id){
 
 function showResults(){
  const items=save.lastDraw
+ soundtrack.play("summon",Math.max(...items.map(item=>rank(item.i))))
  const timing=items.map(({i},j)=>hatchTiming(i,items.length>1,j))
  reveal={items,timing,end:Math.max(...timing.map(t=>t.end)),start:performance.now()}
 }
@@ -503,7 +533,7 @@ function summonShop(){
    }
    animal(i,0,feet,side)
    txt(grades[rank(i)]+'  '+names[i],0,many?-73:-163,many?22:32,col,many?195:440)
-   txt(duplicate?'조각 +1':'새 친구!',0,many?84:169,many?22:28,duplicate?'white':gold)
+   txt(duplicate?'조각 +1':'NEW · 새 친구!',0,many?84:169,many?22:28,duplicate?'white':gold)
    c.restore()
   })
   c.restore()
@@ -583,6 +613,7 @@ function reconcile(b,now){
   const target=u.x+(u.prev-u.x)*(1-b.acc/20)
   u.offset=(old.shown??old.x)-target
   u.shown=old.shown
+  u.sounded=old.sounded
   if(old.fxStart!=null&&now-old.fxStart<650)u.fxStart=old.fxStart
   else if(u.aim!=null&&u.wait>old.wait+.1)u.fxStart=now
   if(old.flash>now)u.flash=old.flash
@@ -611,6 +642,7 @@ function simulate(now){
 
 const send=(a,v)=>{if(connected&&queue.length<10){if(a==='summon'&&simulation){
   if(simulation.ended||!combat.summon(simulation,v))return
+  soundtrack.play("join")
   lastSnapshot=null
  }
  queue.push([a,v])
@@ -633,7 +665,7 @@ async function sync(){
  if(!r.ok)throw Error()
  const key=r.headers.get('X-Player')
  if(key&&key!==token){token=key;try{localStorage.leafKey=key}catch{}}
- const before=save?.purchase
+ const previousSave=save,before=save?.purchase
  const next=await r.json(),now=performance.now()
  if(next.page==='result'&&page!=='result')spinAt=now
  if(!next.partial)username=next.username||''
@@ -650,6 +682,18 @@ async function sync(){
  if(!['title','map'].includes(page))attendanceOpen=false
  if(!canOpenShop(page))shop=false
  failures=0;connected=true
+ if(!next.partial){
+  soundtrack.select(page==='title'||page==='map'?0:region)
+  rewardChanges(previousSave)
+  if(a==='title'){
+   try{
+    const resume=sessionStorage.getItem('leaf.startOnce')
+    sessionStorage.removeItem('leaf.startOnce')
+    if(resume&&username)send('map')
+   }catch{}
+  }
+  loginNews()
+ }
    }catch(err){
    if(err.name!=='AbortError'){
     buying=false;bookBusy=false;failures++
@@ -673,7 +717,13 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('online',refreshGame)
 const accountBox=document.getElementById('accountBox'),form=document.getElementById('accountForm')
 const fields=form.elements
-let authMode
+let authMode,adventureLogin=false
+function startAdventure(){
+ if(username)return send('map')
+ adventureLogin=true
+ account('login')
+}
+accountBox.addEventListener('close',()=>{adventureLogin=false})
 function account(mode=username?'logout':'login'){
  authMode=mode
  const register=mode==='register',logout=mode==='logout'
@@ -681,6 +731,7 @@ function account(mode=username?'logout':'login'){
  accountError.textContent=''
  accountTitle.textContent=logout?username+' 님':register?'회원가입':'로그인'
  accountHint.textContent=logout?'이 기기에서 로그아웃하면 게스트로 돌아갑니다.':register?'현재 게스트 기록을 새 계정에 연결합니다. 비밀번호 찾기는 아직 지원하지 않습니다.':'계정의 진행도를 불러옵니다. 이 기기의 게스트 기록은 따로 유지됩니다.'
+ if(adventureLogin&&!register)accountHint.textContent='모험을 시작하려면 로그인해 주세요. 처음이라면 회원가입으로 이 기기의 게스트 기록을 이어갈 수 있어요.'
  credentials.hidden=logout
  fields.namedItem('name').disabled=fields.password.disabled=logout
  fields.password.autocomplete=register?'new-password':'current-password'
@@ -711,6 +762,7 @@ form.onsubmit=async e=>{
   const result=await res.json()
   if(!res.ok){accountError.textContent=result.error;return}
   if(authMode==='register')localStorage.removeItem('leafKey')
+  if(result.key&&adventureLogin){try{sessionStorage.setItem('leaf.startOnce','1')}catch{}}
   if(result.key)localStorage.leafSession=result.key
   else localStorage.removeItem('leafSession')
   location.reload()
@@ -1081,7 +1133,7 @@ function btn(t,x,y,w,f,col=teal,enabled=true){
  c.restore()
  if(f)click(hitX,hero?y-9:y,hitW,hero?82:64,f)
 }
-const tapCanvas=e=>{const {x,y}=gamePoint(e),b=buttons.find(a=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h);if(b)b.f()}
+const tapCanvas=e=>{const {x,y}=gamePoint(e),b=buttons.find(a=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h);if(b){soundtrack.play('tap');b.f()}}
 function bar(x,y,w,v,color){box(x,y,w,16,ink,8);if(v>0)box(x+3,y+3,(w-6)*v,10,color,5)}
 const sprites=new Map()
 function sprite(u,size){
@@ -1441,9 +1493,14 @@ function bossScene(u,x,y,phase,ground,front){
 }
 
 function attackFX(u,x,y,p,size){
+ if(!u.heal&&performance.now()-u.fxStart<100&&u.sounded!==u.fxStart){
+  u.sounded=u.fxStart
+  soundtrack.play('hit',u.i)
+ }
  const k=u.heal?'heal':kind(u.i),d=u.d
  const t=Math.min(1,p*1.35),target=u.aim,ty=425
  const px=x+(target-x)*t,py=y+(ty-y)*t
+ skillBurst(u,k,x,y,target,ty,p)
  c.save()
  c.globalAlpha=Math.min(1,(1-p)*4)
  c.lineCap='round'
@@ -1664,7 +1721,7 @@ function draw(){
  ;[4,1,5,0,2].forEach((i,j)=>{let x=240+j*200;box(x-75,490,150,24,'#69471f44');icon(i,x,504+6*Math.sin(performance.now()/280+j),j==2?254:174)})
  attendanceButton(48,45,220)
  btn(username?'내 계정':'로그인 · 회원가입',958,45,298,()=>account(),'#38538a')
- btn('모험 시작   ▶',465,568,350,()=>send('map'))
+ btn('모험 시작   ▶',465,568,350,startAdventure)
  return}
 
  if(['map','deck'].includes(page)){
@@ -1711,7 +1768,7 @@ function draw(){
    roleBadge(c,i,x+19,161,15)
    txt((save.leader===i?'★ ':'')+names[i],x+59,208,16,save.leader===i?gold:colors[rank(i)],111)
   }else txt(j<cap?'＋':'Lv.'+unlock[j],x+59,183,22,j<cap?gold:'#b3c5e1')
-  if(j<cap)click(x,141,118,82,()=>{if(slotIndex===j&&i!=null)detail=i;slotIndex=j})
+  if(j<cap)click(x,141,118,82,()=>{if(slotIndex===j&&i!=null)openDetail(i);slotIndex=j})
  }
  btn('전투 시작',1040,146,190,()=>send('start'))
  frameBox(30,585,1220,84)
@@ -1860,16 +1917,17 @@ function showLoot(){
   sparkle(x,y,3+2*Math.sin(clock*2+j),accent)
  }
  frameBox(397,38,486,113,accent,win?'#198d87':'#576999',win?'#104455':'#27355a',32)
+ balances(1020,124)
  txt(code(stage)+'   ·   '+mode(stage),640,66,19,'#d4eefb')
  drawEmblem(win?'crown':'leaf',322,122,76)
- drawEmblem('gift',958,122,76)
+ drawEmblem('gift',866,117,56)
  txt(win?'원정 성공!':'원정 실패',640,111,43,accent)
  for(const d of [-1,1]){
   sparkle(640+d*174,97,18,accent)
   sparkle(640+d*198,82,7,'white')
  }
  txt('계정 Lv.'+accountLevel(save)+'   ·   경험치 +'+xp+'   ('+save.accountXP%100+'/100)   ·   출전 '+capacity(save)+'칸'+(win?'    +'+payout.gold+' G':'')+(legends?'   6성권 +1':''),640,192,24)
- txt(bonus||'전투 보상 룰렛  ·  각 칸 20%  ·  중복 가능',640,241,22,'#9fe9ff')
+ txt((save.fresh?.includes(boss(stage))&&bonus?'NEW · ':'')+(bonus||'전투 보상 룰렛  ·  각 칸 20%  ·  중복 가능'),640,241,22,'#9fe9ff')
  prizes.forEach((gift,j)=>{
   const x=161+j*194,active=j===lit
   const bounce=active&&progress===1&&!reduced.matches?Math.max(0,1-(performance.now()-spinAt-2100)/450):0
@@ -1947,7 +2005,10 @@ function refreshList(){
   pic.setAttribute("role","img");pic.setAttribute("aria-label",elementName(i)+" 속성")
   b.title=elementName(i)+" 속성"
   b.prepend(pic)
-  b.onclick=()=>{detail=i}
+  if(save.fresh?.includes(i)){
+   const tag=document.createElement('strong');tag.className='fresh';tag.textContent='NEW';b.append(tag)
+  }
+  b.onclick=()=>openDetail(i)
   if(owned&&page==='deck'){
    b.classList.add('draggable')
    b.onpointerdown=e=>{if(e.pointerType==='mouse'||e.target===pic)beginDrag(e,i,b)}
@@ -1965,8 +2026,12 @@ function roster(){
   grid.scrollTop=0
  }
  if(panel.hidden)return
- const revision=[save.owned,save.deck,save.lv].join('|')
+ const revision=[save.owned,save.deck,save.lv,save.fresh].join('|')
  if(signature!==revision){signature=revision;refreshList()}
+}
+function openDetail(i){
+ detail=i
+ if(save.fresh?.includes(i))send('seen',i)
 }
 function inspect(i){
  buttons=[]
@@ -2123,7 +2188,7 @@ function mobileControls(now){
   }else if(page==='title'){
    sub.textContent='✦  숲을 지키는 작은 친구들  ✦'
    title.textContent='새잎 원정대'
-   add('모험 시작   ▶',()=>send('map'),true)
+   add('모험 시작   ▶',startAdventure,true)
    add(save.claimDay===clock.day?'출석 완료':'출석 보상',()=>attendanceOpen=true)
    add(username?'내 계정':'로그인 · 가입',()=>account())
   }else if(page==='map'){
@@ -2189,6 +2254,8 @@ function frame(now=0){
  if(portrait.matches&&connected)mobileControls(now)
  else if(padKey){padKey='';mobilePad.replaceChildren();mobileTop.replaceChildren()}
  syncWorldTools()
+ const hideGear=!connected||!['title','map','pause'].includes(page)||attendanceOpen||shop||catalog||detail>=0
+ if(gear.hidden!==hideGear)gear.hidden=hideGear
  requestAnimationFrame(frame)
 }
 async function loadArt(src,index){
