@@ -1,7 +1,6 @@
 // Shared 20 ms simulation. Only the server owns rewards and persisted state.
 function createCombat({isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
-// Let even the longest-ranged challenger draw a melee boss into combat.
-const bossAlertRange=Math.max(260,...range)
+const bossPace=.35
 const advanceGuard=[0,1,2,4,1,0]
 function guardCount(stage){return total(stage)-1}
 function regular(stage,index){return [0,1,0,2,4,1,0,4,2,1][(index+Math.floor(stage/13))%10]}
@@ -91,12 +90,12 @@ function tick(b){
  let gap=Math.abs(x-v.x)
  if(v.d!=d&&gap<=dist){enemy=v;dist=gap}
  if(healer&&v.d==d&&v!=u&&gap<=range[i]&&v.h<v.max&&(!friend||friend.h>v.h))friend=v}
- if(u.chief&&!friend&&(!enemy||dist>bossAlertRange))continue
+ const step=speed[i]*dt*(u.chief?bossPace:1)
  if(elimination&&!enemy&&!friend){
-  u.x+=d*Math.min(Math.abs(end-x),speed[i]*dt)
+  u.x+=d*Math.min(Math.abs(end-x),step)
   continue
  }
- if(!friend&&dist>range[i])u.x+=d*Math.min(dist-range[i],speed[i]*dt*(u.chief?.35:1))
+ if(!friend&&dist>range[i])u.x+=d*Math.min(dist-range[i],step)
  else if(u.wait<=0){u.wait=elimination&&d>0&&save.leader%3===2?1/1.15:1;u.aim=(friend||enemy)?.x??end;u.heal=!!friend
  const r=rank(i),strength=multiplier(r)
  if(friend){

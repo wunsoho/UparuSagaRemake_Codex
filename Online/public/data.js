@@ -1,4 +1,4 @@
-const names=['토리','포포','바오','삐유','루비'],roles=['근접','원거리','방어','치유','돌격'],maps=['새잎 숲','벚꽃 계곡','산호 해변','단풍 언덕','눈꽃 산맥','달빛 동굴'],cost=[2,4,5,3,4],hp=[105,78,340,85,145],power=[23,26,16,19,39],range=[64,230,70,165,68],speed=[
+const names=['토리','포포','바오','삐유','루비'],roles=['근접','원거리','방어','치유','돌격'],maps=['새잎 숲','벚꽃 계곡','산호 해변','단풍 언덕','눈꽃 산맥','달빛 동굴'],cost=[2,4,5,3,4],hp=[105,78,340,85,145],power=[23,26,16,19,39],range=[64,230,70,165,68],baseSpeed=[
  114,82,54,93,131,116,79,106,103,84,
  91,124,128,109,42,102,119,88,61,113,
  105,81,89,99,98,97,77,69,104,92,
@@ -36,8 +36,9 @@ const newGaits=['stalk','flutter','stomp','pounce','swim','flight','bound','hop'
 newFriends.forEach(([name,,effect],j)=>{
  names.push(name)
  const pace=[98,100,87,99,93,98,101,95,102,90,103,96][j%12]
- speed.push(Math.max(84,pace-Math.floor(j/24)-(effect==='guard'?2:0)))
+ baseSpeed.push(Math.max(84,pace-Math.floor(j/24)-(effect==='guard'?2:0)))
 })
+const speed=baseSpeed.map(value=>Math.round(value*.8))
 const rank=i=>i>=firstNew?[24,44,62,76,88].filter(n=>i-firstNew>=n).length:i>=100?5:i>=94?4:i>=80?3:i>=65?2:i>=50?1:i>=30?0:i<5?0:i<10?1:i<13?2:i<16?3:i<23?4:5
 const finals=[10,14,94,97,27,100]
 const finalStage=n=>n%13===12
