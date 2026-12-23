@@ -12,7 +12,7 @@ const names=['토리','포포','바오','삐유','루비'],roles=['근접','원�
  96,112,40,73
 ].map(v=>84+Math.round((v-36)*20/110)),ink='#304d39',teal='#087969',red='#bf4267',gold='#ffdf86'
 
-const leftBase=100,rightBase=1180,laneLength=rightBase-leftBase
+const leftBase=70,rightBase=1210,laneLength=rightBase-leftBase
 const code=n=>Math.floor(n/13)+1+'-'+(n%13+1), mode=n=>n%2?'섬멸전':'파괴전', total=n=>8+Math.floor(n/13)+n%3, reward=n=>80+5*n
 
 names.push(...'미루 뭉치 콩이 라쿤 솜이 사자 은랑 독수리 범이 현무 레서 설표 부엉 북극곰 사슴 그리핀 해룡 청룡 구미호 유니콘 불사조 황룡 흑룡 백호 기린'.split(' '))

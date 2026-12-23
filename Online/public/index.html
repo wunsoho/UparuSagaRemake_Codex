@@ -1133,7 +1133,7 @@ function drawHud(){
   box(430,148,420,56,'#942746')
   txt((finalStage(stage)?'최종 보스  ·  ':'보스 접근 중  ·  ')+names[boss(stage)],640,176,25,gold)
  }
- if(!(stage%2)){icon(7,leftBase,510,240);icon(8,rightBase,510,240)}
+ if(!(stage%2)){icon(7,leftBase,510,190);icon(8,rightBase,510,190)}
  if(portrait.matches){
   box(30,558,1220,127,'#264730eb',24)
   txt(stage%2?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)

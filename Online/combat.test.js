@@ -96,7 +96,7 @@ test('movement spread and ranged attack boundary',()=>{
  assert.equal(speed.length,200)
  assert.equal(Math.max(...speed),104)
  assert.equal(Math.min(...speed),84)
- assert.equal(laneLength,1080)
+ assert.equal(laneLength,1140)
  const [,b]=start()
  b.next=100
  summon(b,1)
@@ -178,5 +178,18 @@ test('launch clears the previous screen before combat advances and keeps permane
   assert.equal(opened.payout,undefined)
   assert.equal(opened.notice,'')
   assert.deepEqual(opened.save,saved)
+ }
+})
+
+test('destruction mana starts at 20, regenerates per battle second and respects the level cap',()=>{
+ for(const [leader,rate] of [[0,3.25],[2,3.7375]]){
+  const [,b]=start()
+  assert.equal(b.mana,20)
+  b.save.leader=leader
+  b.next=100
+  for(let i=0;i<50;i++)tick(b)
+  assert(Math.abs(b.mana-20-rate)<1e-8)
+  for(let i=0;i<150;i++)tick(b)
+  assert.equal(b.mana,30)
  }
 })
