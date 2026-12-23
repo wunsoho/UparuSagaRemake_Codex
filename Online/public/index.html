@@ -212,30 +212,24 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
 <label>효과음 <output></output><input type="range" name="fx" min="0" max="100"></label>
 <button type="button">공지사항 보기</button><button type="submit">완료</button>
 </form></dialog>
-<dialog id="bulletin" aria-labelledby="newsTitle"><form method="dialog">
- <header class="dispatch">
-  <div><span>✦　숲에서 온 편지　✦</span><h2 id="newsTitle">새잎 원정대 소식</h2></div>
-  <div class="messenger" aria-hidden="true">
-   <svg viewBox="0 0 120 90">
-    <defs>
-     <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fffde5"/><stop offset="1" stop-color="#ffc567"/></linearGradient>
-     <radialGradient id="seal"><stop stop-color="#ffad72"/><stop offset="1" stop-color="#bf2835"/></radialGradient>
-    </defs>
-    <g stroke="#935121" stroke-linejoin="round" stroke-width="2">
-     <path d="M6 28L56 3Q60 1 64 3L114 28V81H6Z" fill="#d88538"/>
-     <path d="M14 54V13H106V54" fill="#fffee5"/>
-     <path d="M6 28L60 60L114 28V81H6Z" fill="url(#paper)"/>
-     <path d="M6 81L60 47L114 81Z" fill="url(#paper)"/>
-     <circle cx="60" cy="54" r="16" fill="url(#seal)" stroke="#ffda75"/>
-     <path d="M53 61Q50 44 69 46Q68 63 53 61L64 51" fill="#fff499" stroke="#ad4426"/>
-    </g>
-   </svg>
-  </div>
- </header>
- <div class="newsItems">
-  <section><canvas data-art="magic" width="96" height="96" aria-hidden="true"></canvas><div><h3>여섯 월드, 여섯 곡</h3><p>월드마다 다른 음악이 흘러요. 설정에서 음악과 효과음의 크기를 따로 조절해 보세요.</p></div></section>
-  <section><canvas data-art="book" width="96" height="96" aria-hidden="true"></canvas><div><h3>새로 만난 친구 <b>NEW</b></h3><p>도감과 덱에 새 친구가 표시돼요. 상세 정보를 열면 표시가 사라져요.</p></div></section>
-  <section><canvas data-art="user" width="96" height="96" aria-hidden="true"></canvas><div><h3>모험은 로그인 후에</h3><p>이 기기에서 가입하면 게스트로 모은 친구와 재화를 이어받아요.</p></div></section>
+<dialog id="bulletin" aria-label="새잎 원정대 소식"><form method="dialog">
+ <div class="newsCover" aria-hidden="true"><span>✦ 원정대 소식</span></div>
+ <div class="newsBody" aria-live="polite">
+  <article><small>음악 업데이트</small><h2>여섯 월드의 작은 음악회</h2>
+   <p>새잎 숲에선 ‘새잎 산책’이, 벚꽃 계곡에선 ‘꽃잎 편지’가 흘러요. 여섯 월드를 여행하며 각 지역의 곡을 찾아보세요.</p>
+   <p>화면을 한 번 터치하면 음악이 시작돼요. <strong>설정</strong>에서 곡 이름을 확인하고 배경음악과 효과음 크기를 따로 조절할 수 있어요.</p></article>
+  <article hidden><small>도감 업데이트</small><h2>새 친구를 찾아보세요!</h2>
+   <p>소환이나 합성, 보스전에서 처음 만난 친구에게 <b>NEW</b> 표시가 붙어요. 이미 보유한 친구를 다시 얻으면 조각으로 받아요.</p>
+   <p><strong>도감이나 덱 편성</strong>에서 친구를 눌러 능력치와 스킬을 살펴보세요. 확인한 친구의 표시만 사라져요.</p></article>
+  <article hidden><small>계정 안내</small><h2>소중한 원정 기록 지키기</h2>
+   <p>모험을 시작하려면 로그인이 필요해요. 처음이라면 게스트로 플레이한 <strong>같은 기기와 브라우저</strong>에서 회원가입해 주세요.</p>
+   <p>모은 친구와 재화가 새 계정에 이어져요. 기존 계정으로 로그인하면 해당 계정의 기록을 불러오며, 게스트 기록은 따로 남아요.</p></article>
+ </div>
+ <div class="newsPager" aria-label="공지 넘기기">
+  <button type="button" aria-label="이전 공지">‹</button>
+  <span></span><span></span><span></span>
+  <output>1 / 3</output>
+  <button type="button" aria-label="다음 공지">›</button>
  </div>
  <footer><label><input type="checkbox"> 오늘 하루 보지 않기</label><button type="submit">확인</button></footer>
 </form></dialog>
@@ -2283,7 +2277,6 @@ for(const [selector,key] of [['#missions h2','tasks'],['#accountTitle','user'],[
  badge.width=badge.height=96;badge.className='headingBadge'
  decorateBadge(badge,key);heading.before(badge)
 }
-for(const badge of bulletin.querySelectorAll('[data-art]'))decorateBadge(badge,badge.dataset.art)
 txt('원정대 준비 중…',640,350,32)
 // Run the first server request in parallel with the three title sheets.
 sync()

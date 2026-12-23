@@ -16,7 +16,44 @@ for(const slider of preferences.querySelectorAll('input')){
  }
  slider.onchange=()=>soundtrack.play('tap')
 }
-preferences.querySelector('[type=button]').onclick=()=>bulletin.showModal()
+preferences.querySelector('[type=button]').onclick=()=>openNews()
+const articles=[...bulletin.querySelectorAll('article')]
+const pager=bulletin.querySelector('.newsPager')
+let newsIndex=0,swipeStart
+function turnPage(i){
+ newsIndex=(i+articles.length)%articles.length
+ articles.forEach((article,j)=>article.hidden=j!==newsIndex)
+ pager.querySelectorAll('span').forEach((dot,j)=>dot.classList.toggle('selected',j===newsIndex))
+ pager.querySelector('output').textContent=(newsIndex+1)+' / '+articles.length
+ bulletin.style.setProperty('--scene',newsIndex*50+'%')
+ bulletin.querySelector('.newsBody').scrollTop=0
+}
+function openNews(){
+ turnPage(0)
+ bulletin.showModal()
+}
+pager.firstElementChild.onclick=()=>turnPage(newsIndex-1)
+pager.lastElementChild.onclick=()=>turnPage(newsIndex+1)
+bulletin.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+  e.preventDefault()
+  turnPage(newsIndex+(e.key==='ArrowRight'?1:-1))
+ }
+})
+bulletin.addEventListener('pointerdown',e=>{
+ swipeStart=e.isPrimary&&e.target.closest('.newsCover,.newsBody')?e:null
+})
+bulletin.addEventListener('pointercancel',()=>swipeStart=null)
+bulletin.addEventListener('pointerup',e=>{
+ const start=swipeStart
+ swipeStart=null
+ if(!start||start.pointerId!==e.pointerId)return
+ const dx=e.clientX-start.clientX
+ if(Math.abs(dx)>Math.max(38,Math.abs(e.clientY-start.clientY)*1.5)){
+  turnPage(newsIndex+(dx<0?1:-1))
+  soundtrack.play('tap')
+ }
+})
 let announced=false
 function loginNews(){
  if(announced||!username)return
@@ -24,7 +61,7 @@ function loginNews(){
  try{
   if(localStorage.getItem('leaf.news.sound1.'+username)===clock.day)return
  }catch{}
- bulletin.showModal()
+ openNews()
 }
 bulletin.onclose=()=>{
  if(bulletin.querySelector('input').checked&&username){
