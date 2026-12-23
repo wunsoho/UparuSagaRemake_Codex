@@ -879,6 +879,34 @@ function emblem(ctx,id,x,y,r){
  ctx.drawImage(elementIcons[id],x-r,y-r,r*2,r*2)
 }
 function crest(ctx,i,x,y,r){emblem(ctx,elementIds[i],x,y,r)}
+// The bottom two rows of 2.png interlock. Adjacent sprites share a seam
+// through the transparent gap so no tail or wing is sampled twice.
+const atlasRows=[
+ {top:752,bottom:985,edges:[0,253,486,736,
+  [[1003,752],[1003,780],[1006,787],[1006,807],[1012,815],[1012,833],[1003,851],[1003,865],[1005,868],[1003,908],[998,912],[987,927],[987,934],[990,938],[991,945],[991,985]],1254]},
+ {top:985,bottom:1254,edges:[0,
+  [[248,985],[249,1093],[244,1098],[244,1106],[234,1120],[234,1147],[237,1153],[237,1167],[235,1174],[228,1182],[231,1200],[238,1213],[238,1220],[241,1223],[241,1254]],
+  [[480,985],[480,1034],[487,1040],[496,1045],[501,1050],[502,1061],[502,1071],[492,1083],[491,1099],[494,1105],[490,1110],[490,1119],[479,1130],[476,1136],[475,1147],[479,1155],[471,1164],[473,1170],[477,1174],[477,1180],[485,1191],[489,1201],[488,1254]],
+  740,995,1254]}
+]
+const atlasTiles=new Map()
+function atlasTile(i){
+ if(atlasTiles.has(i))return atlasTiles.get(i)
+ const {top,bottom,edges}=atlasRows[Number(i>=25)]
+ const edge=n=>Array.isArray(n)?n:[[n,top],[n,bottom]]
+ const points=edge(edges[i%5]).concat(edge(edges[i%5+1]).slice().reverse())
+ const xs=points.map(([x])=>x),left=Math.min(...xs),width=Math.max(...xs)-left
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=Math.max(width,bottom-top)+10
+ const g=tile.getContext('2d')
+ g.translate(Math.floor((tile.width-width)/2)-left,Math.floor((tile.height-bottom+top)/2)-top)
+ g.beginPath()
+ for(const [x,y] of points)g.lineTo(x,y)
+ g.closePath();g.clip()
+ g.drawImage(images[2],0,0)
+ atlasTiles.set(i,tile)
+ return tile
+}
 function animal(i,x,y,s,ctx=c){
  const sheet=i>=firstNew?6:i>=100?5:i>=65?4:i>=30?3:i>=5?2:0
  if(!images[sheet].naturalWidth){
@@ -887,6 +915,7 @@ function animal(i,x,y,s,ctx=c){
   ctx.ellipse(x,y-s*.45,s*.27,s*.35,0,0,Math.PI*2);ctx.fill();ctx.restore()
   return
  }
+ if(i>=20&&i<30)return ctx.drawImage(atlasTile(i),x-s/2,y-s,s,s)
  if(i<5)return icon(i,x,y,s,ctx)
  if(i>=firstNew){
   const img=images[6],j=i-firstNew,w=img.width/12
@@ -895,7 +924,8 @@ function animal(i,x,y,s,ctx=c){
  }
  if(i>=100){
  const img=images[5],w=img.width/2
- ctx.drawImage(img,i%2*w,Math.floor((i-100)/2)*w,w,w,x-s/2,y-s,s,s)
+ const inset=s*.016
+ ctx.drawImage(img,i%2*w,Math.floor((i-100)/2)*w,w,w,x-s/2+inset,y-s+inset,s-2*inset,s-2*inset)
  return
  }
  if(i>=30){
