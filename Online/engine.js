@@ -1,3 +1,4 @@
+const expedition=require('./expedition')
 const board=require('./missions')
 const combat=require('./public/combat')
 const {isElimination,canOpenShop,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
@@ -10,6 +11,9 @@ save.claimed??=[]
 while(save.lv.length<names.length)save.lv.push(0)
 let {page='title',stage=0,units=[],mana,cd,time,next,count,home,away,win,acc=0,region=0,bonus='',notice=''}=state
 economy.init(save)
+save.stars??=Array.from({length:78},(_,i)=>Number(i<save.open))
+save.receipts??=[]
+let log=state.log||{members:{},deaths:0}
 if(mana!=null)mana=Math.min(mana,combat.manaCap(save))
 if(!save.deck.includes(save.leader))save.leader=save.deck[0]
 // Refund old saves once, including players returning to a paused battle.
@@ -34,11 +38,11 @@ if(isElimination(stage)&&cd&&['fight','pause'].includes(page)){
 }
 // Older saves spawned the boss as the very first enemy.
 let bossSent=state.bossSent??(boss(stage)>=0&&count>0)
-function start(){bossSent=false;units=[];bonus=notice="";mana=isElimination(stage)?null:20;cd=cost.map(()=>0);time=count=acc=0;next=1;home=away=isElimination(stage)?null:600;page='fight'}
+function start(){log={members:{},deaths:0};bossSent=false;units=[];bonus=notice="";mana=isElimination(stage)?null:20;cd=cost.map(()=>0);time=count=acc=0;next=1;home=away=isElimination(stage)?null:600;page='fight'}
 let serial=state.serial||0
 for(const u of units)serial=Math.max(serial,u.uid??(u.uid=serial+1))
 function snapshot(){
- return {save,stage,units,time,mana,cd,next,count,home,away,serial,bossSent}
+ return {log,save,stage,units,time,mana,cd,next,count,home,away,serial,bossSent}
 }
 function summon(i){
  const b=snapshot()
@@ -62,6 +66,7 @@ function advance(){
    board.record(save,'battles');if(win)board.record(save,'wins')
    page='result'
    payout=economy.finish(save,stage,win,economy.calendar())
+   payout.report=expedition.report(save,b)
   }
  }
  ;({time,mana,next,count,home,away,serial,bossSent}=b)
@@ -92,6 +97,7 @@ return function(action='',v,now=performance.now(),ally){
 
  if(page==='map'||page==='title'){
   clock.gifts=economy.attendance
+  if(!guest)expedition.inbox(save,clock,action,v)
   board.claim(save,action,v)
   if(action==='checkin'&&economy.checkIn(save,clock))board.record(save,'attendance')
  }
@@ -135,7 +141,7 @@ return function(action='',v,now=performance.now(),ally){
  if(action==='summon'&&valid&&v<names.length)summon(v)
  if(action==='pause'&&page==='fight')page='pause'
  if(action==='resume'&&page==='pause')page='fight'
- return {serial,bossSent,save,clock,payout,next,acc,bonus,notice,page,stage,region,units,mana,cd,time,count,home,away,win}
+ return {log:page==="fight"||page==="pause"?log:undefined,serial,bossSent,save,clock,payout,next,acc,bonus,notice,page,stage,region,units,mana,cd,time,count,home,away,win}
 }
 }
 

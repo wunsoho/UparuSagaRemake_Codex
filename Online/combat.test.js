@@ -247,3 +247,50 @@ test('boss walks slowly from entry with or without a target and counters ranged 
  assert(ally.h<ally.max)
  assert(chief.x>640)
 })
+
+test('stars preserve prior clears and best records across retries',()=>{
+ const {report}=require('./expedition')
+ const s=engine({lv:[],open:3,g:0})('title').save
+ assert.deepEqual(s.stars.slice(0,4),[1,1,1,0])
+ const run=(time,deaths,won=true,stage=0)=>report(s,{stage,time,won,log:{members:{},deaths}})
+ assert.equal(run(90,0).stars,3)
+ assert.equal(run(90,1).stars,2)
+ assert.equal(run(90.02,0).stars,1)
+ assert.equal(run(10,0,false).stars,0)
+ assert.equal(run(95,1).best,3)
+ assert.equal(run(120,0,true,12).stars,3)
+})
+test('mail receipts survive a reload and unknown rewards are rejected',()=>{
+ const play=engine({lv:[],open:0,g:0})
+ play('map')
+ assert.equal(play('mail',99).save.g,0)
+ const b=structuredClone(play('mail',1))
+ assert.equal(b.save.g,200)
+ assert.equal(engine(b.save,b)('mail',1).save.g,200)
+ assert.equal(engine.guestAllowed('mail'),false)
+})
+test('combat log caps healing, poison and base damage and keeps dead members',()=>{
+ const [,b]=start()
+ b.next=100
+ summon(b,2);summon(b,3)
+ const [tank,healer]=b.units
+ tank.h-=1
+ tick(b)
+ assert.equal(b.log.members[healer.i].heal,1)
+ tank.dot=1;tank.tick=tank.max+99
+ tick(b)
+ assert.equal(b.log.deaths,1)
+ assert.equal(b.log.members[tank.i].taken,tank.max)
+ b.away=1;healer.wait=0;healer.x=require('./public/data').rightBase
+ tick(b)
+ assert.equal(b.log.members[healer.i].damage,1)
+})
+test('operator campaigns require unique ids, a time window and positive integer rewards',()=>{
+ const {configure}=require('./expedition')
+ const m={id:2,title:'점검 보상',body:'감사합니다.',from:'2026-01-01T00:00:00Z',until:'2026-01-02T00:00:00Z',normalTickets:1}
+ assert.deepEqual(configure(JSON.stringify([m])),[m])
+ for(const change of [{id:1},{normalTickets:-1},{diamonds:1.5},{until:m.from}]){
+  assert.throws(()=>configure(JSON.stringify([{...m,...change}])))
+ }
+ assert.throws(()=>configure(JSON.stringify([m,m])))
+})
