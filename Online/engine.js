@@ -122,10 +122,10 @@ return function(action='',v,now=performance.now(),ally){
  if(['map','deck'].includes(page))economy.collect(save,action,v)
  if(action==='start'&&['deck','result'].includes(page)){
   start()
-  if(ally){
-   const b=snapshot()
-   combat.assist(b,ally);serial=b.serial
-  }
+  const b=snapshot()
+  combat.deploy(b)
+  if(ally)combat.assist(b,ally)
+  ;({count,next,serial}=b)
  }
  if(action==='summon'&&valid&&v<names.length)summon(v)
  if(action==='pause'&&page==='fight')page='pause'

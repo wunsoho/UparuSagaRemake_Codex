@@ -1,7 +1,24 @@
 // Shared 20 ms simulation. Only the server owns rewards and persisted state.
 function createCombat({manaCap,affinity,leftBase,rightBase,kind,support,stats,strength:multiplier,cost,speed,range,rank,boss,total,finalStage}){
 const advanceGuard=[0,1,2,4,1,0]
-function guardCount(stage){return 4+Math.floor(stage/26)}
+function guardCount(stage){return stage%2?total(stage)-1:4+Math.floor(stage/26)}
+function regular(stage,index){return [0,1,0,2,4,1,0,4,2,1][(index+Math.floor(stage/13))%10]}
+function deploy(b){
+ const {stage}=b
+ if(!(stage%2))return
+ const hasBoss=boss(stage)>=0
+ const guards=hasBoss?4+Math.floor(stage/26):0
+ const amount=total(stage)-Number(hasBoss)
+ for(let j=0;j<amount;j++){
+  const i=j<guards?advanceGuard[j]:regular(stage,j+Number(hasBoss))
+  spawn(b,i,-1)
+  const unit=b.units.at(-1)
+  unit.row=j%3
+  unit.x=rightBase-84*Math.floor(j/3)-unit.row*26
+ }
+ b.count=amount
+ b.next=3
+}
 function unitStats({save,stage},i,d,chief=false){
  const level=d>0?save.lv[i]:Math.floor(stage/11)
  const {health,attack}=stats(i,level)
@@ -9,7 +26,7 @@ function unitStats({save,stage},i,d,chief=false){
  const final=chief&&finalStage(stage)
  const wave=d<0&&stage%2&&!chief
  const max=Math.floor(health*(wave?.65:1)*(final?1.8:chief?1.2:aura===1?1.2:1))
- const p=Math.floor(attack*(wave?.6:1)*(final?.42:chief?.32:aura===0?1.15:1))
+ const p=Math.floor(attack*(wave?Math.min(.6,.30+(stage-1)*.005):1)*(final?.42:chief?.32:aura===0?1.15:1))
  return {max,p}
 }
 function spawn(b,i,d,chief=false){
@@ -52,14 +69,14 @@ function tick(b){
   if(bossId>=0&&!b.bossSent){
    const guards=guardCount(stage)
    if(count<guards){
-    spawn(b,advanceGuard[count],-1)
+    spawn(b,advanceGuard[count]??regular(stage,count+1),-1)
     delay=count+1===guards?3:2.6
    }else{
     spawn(b,bossId,-1,true)
     b.bossSent=true
    }
   }else{
-   spawn(b,[0,1,0,2,4,1,0,4,2,1][(count+Math.floor(stage/13))%10],-1)
+   spawn(b,regular(stage,count),-1)
   }
   count++
   next=time+delay
@@ -133,6 +150,6 @@ function tick(b){
  }
  return defeated
 }
-return {manaCap,assist,tick,summon,guardCount,unitStats}
+return {deploy,manaCap,assist,tick,summon,guardCount,unitStats}
 }
 if(typeof module!=='undefined')module.exports=createCombat(require('./data'))
