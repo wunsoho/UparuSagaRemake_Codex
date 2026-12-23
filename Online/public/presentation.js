@@ -143,8 +143,9 @@ function plume(x,y,a,length,width,hue,bend=0){
 }
 const unitInterval=t=>Math.min(1,Math.max(0,t))
 function strikeTiming(p){
- const wind=unitInterval(p/.29),launch=unitInterval((p-.29)/.23),settle=unitInterval((p-.56)/.44)
- return -Math.sin(wind*Math.PI/2)*(1-launch)*.18+(1-(1-launch)**3)*(1-settle*settle*(3-2*settle))
+ const ease=v=>{v=unitInterval(v);return v*v*(3-2*v)}
+ const wind=ease(p/.245),launch=ease((p-.245)/.255)
+ return -.09*wind*(1-launch)+launch*(1-ease((p-.57)/.43))
 }
 function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
  if(p<0||p>=1)return
@@ -153,6 +154,7 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
  const hue=basic?elementColors[elementIds[i]]:spellColor(i)
  const scale=showcase?2.12:Math.max(.72,Math.min(1.28,size/92))
  const dx=(u.aim-x)*u.d/scale,dy=(ty-y)/scale
+ const origin=showcase?size*.45/scale:34
  const charge=unitInterval(p/.29),flight=unitInterval((p-.28)/.25),tail=unitInterval((p-.51)/.49)
  const burst=Math.sin(Math.sqrt(tail)*Math.PI)
  const energy=Math.sin(Math.PI*p),tau=2*Math.PI
@@ -162,7 +164,7 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
  c.globalAlpha*=showcase?1:.84
  if(!basic){
   const glow=charge*(1-flight)
-  radiance(32,-6,48,hue,glow)
+  radiance(origin,-6,35,hue,glow*.8)
   if(legendary){
    c.save();c.translate(0,41);c.scale(1,.29);c.rotate(seed+p*2)
    c.globalAlpha*=energy
@@ -175,14 +177,14 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
   }
   for(let j=0;j<(legendary?12:5)&&glow>0;j++){
    const a=seed+j*2.4+p*3,r=(1-charge)*55+6
-   plume(32+r*Math.cos(a),-6+r*Math.sin(a),a,22*glow,4,hue)
+   plume(origin+r*Math.cos(a),-6+r*Math.sin(a),a,22*glow,4,hue)
   }
  }
- if(p>.25){
-  const head=28+(dx-28)*flight,alt=dy*flight-14*Math.sin(flight*Math.PI)
-  const beam=Math.atan2(dy,dx-28)
-  const span=Math.hypot(dx-28,dy)
-  c.save();c.globalAlpha*=Math.min(1,(p-.25)*16,1-tail)
+ if(p>.28){
+  const head=origin+(dx-origin)*flight,alt=dy*flight-14*Math.sin(flight*Math.PI)
+  const beam=Math.atan2(dy,dx-origin)
+  const span=Math.hypot(dx-origin,dy)
+  c.save();c.globalAlpha*=Math.min(1,(p-.28)*11,1-tail)
   if(k==='bolt'){
    for(let j=0;j<(legendary?3:1);j++){
     const path=new Path2D()
@@ -190,7 +192,7 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
     for(let h=0;h<=14;h++){
      const f=h/14*flight,w=Math.sin(f*Math.PI)
      const jitter=(Math.sin(h*h*1.79+i+j*31+Math.floor(p*12))*15+Math.cos(h*2.07+j)*7)*w
-     const bx=sky?dx+(j===1?-46:58)*(1-f)+jitter:31+(dx-31)*f
+     const bx=sky?dx+(j===1?-46:58)*(1-f)+jitter:origin+(dx-origin)*f
      const by=sky?dy-168*(1-f):dy*f+jitter
      path.lineTo(bx,by)
      if(legendary&&h%5===3){
@@ -236,13 +238,21 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
     c.save();c.translate(dx,dy)
     c.rotate((j===1?-1:1)*(.4+seed%1)+j*.33)
     c.scale(1,j===1?-1:1)
-    const sweep=unitInterval((p-.26-.075*j)/.34)
+    // Draw only the travelled length of the blade, tapering both ends.
+    const sweep=unitInterval((p-.36-.064*j)/.32)
+    const start=Math.max(0,2*sweep-1),end=Math.min(1,2*sweep)
     c.globalAlpha*=Math.sin(sweep*Math.PI)**.5
-    for(const w of [27,13,4]){
-     c.fillStyle=w===4?'#fffcec':hue+(w===27?'66':'ee')
-     c.beginPath();c.moveTo(-86,-52);c.quadraticCurveTo(54,-42,56,68)
-     c.quadraticCurveTo(46-w,-32+w,-86,-52);c.fill()
+    for(const width of [27,12,4]){
+     c.fillStyle=width===4?'#fffcec':hue+(width===27?'66':'ef')
+     c.beginPath()
+     for(let n=0;n<=24;n++){
+      const f=n<=12?n/12:2-n/12,t=start+(end-start)*f
+      const w=(n<=12?1:-1)*width*Math.sin(f*Math.PI)*.55
+      c.lineTo(-86+280*t-138*t*t-w*t,-52+20*t+100*t*t+w*(1-t))
+     }
+     c.fill()
     }
+    radiance(-86+280*end-138*end*end,-52+20*end+100*end*end,16,hue)
     c.restore()
    }
   }else if(k==='drain'){
@@ -264,14 +274,14 @@ function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
    if(k==='fire'||k==='poison'){
     for(let j=0;j<(legendary?22:8);j++){
      const f=(j*.618+p*2)%1
-     const xx=head-(head-25)*f,yy=alt*(1-f)+Math.sin(seed+j*8+p*11)*(8+12*f)-16*f
+     const xx=head-(head-origin)*f,yy=alt*(1-f)+Math.sin(seed+j*8+p*11)*(8+12*f)-16*f
      radiance(xx,yy,(1-f)*21+3,hue,.75)
      plume(xx,yy,3.5+Math.sin(j)*.42,36*(1-f),10,hue,13)
     }
    }
    if(i===25||i===197){
     for(const sign of [-1,1])for(let j=0;j<8;j++)
-     plume(head,alt,Math.PI+sign*(.48+j*.12+Math.sin(p*12)*.3),104-j*6,14,j%2?'#ffb01b':hue,sign*30)
+     plume(head,alt,Math.PI+sign*(.48+j*.12+Math.sin(p*12)*.3),(104-j*6)*Math.sqrt(flight),14,j%2?'#ffb01b':hue,sign*30)
    }
   }
   c.restore()

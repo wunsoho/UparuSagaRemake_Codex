@@ -1499,7 +1499,7 @@ function bossScene(u,x,y,phase,ground,front){
 }
 
 function attackFX(u,x,y,p,size,basic=false){
- if(!u.heal&&p>=.47&&p<.75&&u.sounded!==u.fxStart){
+ if(!u.heal&&p>=.51&&p<.75&&u.sounded!==u.fxStart){
   u.sounded=u.fxStart
   soundtrack.play('hit',u.i)
  }

@@ -312,3 +312,14 @@ test('every creature has six finite animation tracks and a distinct cast sequenc
  })
  assert.equal(casts.size,names.length)
 })
+
+test('all attacks and casts settle back into the resting pose',()=>{
+ const forms=require('./public/forms')
+ for(const i of forms.rigs.keys())for(const mode of [1,2]){
+  for(const p of [0,1]){
+   const m=forms.pose(i,mode,p)
+   m.turn=Math.sin(m.turn)
+   assert.ok(Object.values(m).every(v=>Math.abs(v)<1e-6),[i,mode,p])
+  }
+ }
+})

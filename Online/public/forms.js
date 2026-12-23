@@ -27,23 +27,27 @@ const forms=(()=>{
   return {type,x:+x/100,y:+y/100,move}
  })
  const counts=[8,12,20,12,7,10] // idle, attack, cast, travel, hurt, fall
+ const closeups=[24,26,46]
+ const samples=(n,mode)=>n===288&&closeups[mode]||counts[mode]
  const tau=Math.PI*2
  const ability=typeof module==='undefined'?kind:require('./data').kind
  const clamp=x=>Math.max(0,Math.min(1,x))
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
  function pose(i,mode,p){
   const {type,move}=rigs[i],a=p*tau
-  const peak=.24+(i*7%11)*.009
-  const prep=Math.sin(Math.PI*clamp(p/(peak+.14)))**2
-  const release=Math.sin(Math.PI*clamp((p-peak)/(.52+(i%4)*.035)))**2
-  const echo=Math.sin(Math.PI*clamp((p-.5)/.5))**2
+  // Heavier species commit earlier. Contact stays aligned with the effect.
+  const heavy=type==='t'||move==='slam'||move==='ram'
+  const peak=(mode===1?.21:heavy?.30:.25)+(i*7%11)*.004
+  const prep=smooth(p/peak)*(1-smooth((p-peak)/(.445-peak)))
+  const release=smooth((p-peak)/(.5-peak))*(1-smooth((p-.545)/(heavy?.36:.295)))
+  const echo=smooth((p-.55)/.13)*(1-smooth((p-.68)/.32))
   const amp=.87+(i*19%17)*.015
-  const push=release-.64*prep
+  const push=release-.63*prep-.14*echo
   let nod=0,neck=0,paw=0,stride=0,flap=0,tail=0,spread=0,bend=0
   let lift=0,turn=0,dx=0,compression=0
   if(mode===0||mode===3){
    const moving=mode===3
-   const beat=Math.sin(a),after=Math.sin(a-.9)
+   const beat=Math.sin(a),after=moving?Math.sin(a-.9):Math.sin(a-.55)*Math.sin(p*Math.PI)
    nod=.052*after;neck=.016*beat;tail=.13*after;flap=.13*beat;spread=.04*beat
    if(moving){
     if(type==='w'){flap=.51*beat;lift=.074*after;turn=.065*beat}
@@ -81,6 +85,22 @@ const forms=(()=>{
     case 'ram':dx=.21*push;nod=.33*prep;stride=.08*push;break
     case 'snap':case 'peck':neck=.098*push;nod=.35*push;dx=.15*push;break
    }
+   // The torso brakes first. Neck, ears and tail carry through the hit.
+   const lag=Math.sin(Math.PI*p)*Math.sin(tau*(p-.36))
+   tail+=.12*lag;nod+=.07*echo;neck+=.022*echo
+   if(action==='pounce'||action==='leap'||action==='kick'||action==='dive'){
+    const airborne=clamp((p-peak)/(.7-peak))
+    lift=(action==='leap'?.29:action==='pounce'?.16:.125)*4*airborne*(1-airborne)
+    if(action==='dive')lift+=.21*prep
+    compression+=.095*echo
+   }
+   if(action==='jab'||action==='swipe'||action==='pinch'){
+    paw+=.068*release;turn-=.13*prep;dx+=.07*release
+   }
+   if(action==='breath'||action==='aim'||action==='roar'||action==='howl'){
+    turn-=.11*echo;neck+=.046*release;dx-=.044*echo
+   }
+   if(action==='fan')spread+=.09*echo
    if(mode===2){
     const pulse=Math.sin(Math.PI*p)
     // Follow-through reflects the weight and reach of the species.
@@ -121,19 +141,21 @@ const forms=(()=>{
   return sources.get(key)
  }
  function frame(i,mode,index,n){
-  const key=((i*6+mode)*32+index)*1000+n
+  const key=((i*6+mode)*64+index)*1000+n
   if(tiles.has(key)){
    const tile=tiles.get(key);tiles.delete(key);tiles.set(key,tile)
    return tile
   }
-  const r=rigs[i],m=pose(i,mode,index/(counts[mode]-Number(mode!==0&&mode!==3)))
+  const r=rigs[i],m=pose(i,mode,index/(samples(n,mode)-Number(mode!==0&&mode!==3)))
   const src=source(i,n),cell=n/16,side=22*cell
   const tile=document.createElement('canvas')
   tile.width=tile.height=side
   const g=tile.getContext('2d'),data=g.createImageData(side,side),dst=data.data
   const grid=new Float32Array(23*23*2)
   const wing=r.type==='w',fins=r.type==='s'||r.type==='f'
-  const cos=Math.cos(m.nod*.68),sin=Math.sin(m.nod*.68)
+  const cos=Math.cos(m.nod*.64),sin=Math.sin(m.nod*.64)
+  const wingAngle=wing?m.flap*.78:m.tail*.84
+  const ca=Math.cos(wingAngle)-1,sa=Math.sin(wingAngle)
   for(let j=0,jj=0;j<=22;j++)for(let l=0;l<=22;l++){
    const x=(l-3)/16,y=(j-3)/16
    const head=smooth((x-r.x+.28)/.3)*smooth((r.y+.23-y)/.26)
@@ -141,13 +163,13 @@ const forms=(()=>{
    const front=smooth((x-.32)/.32)
    const foot=fins||wing?0:smooth((y-.53)/.32)
    const plume=rear*(wing?smooth((.8-y)/.42):fins?1:smooth((.94-y)/.28))
-   const angle=wing?m.flap*.72:m.tail*.84
+   const rx=x-.51,ry=y-.5
    const hx=x-r.x,hy=y-r.y
    const u=x+head*((cos-1)*hx+sin*hy-m.neck*.4)
-      -foot*(2*front-1)*m.stride*.58+plume*(angle*(y-.5)+m.spread*.25)
+      -foot*(2*front-1)*m.stride*.58+plume*(ca*rx+sa*ry+m.spread*.19)
    const v=y+head*((cos-1)*hy-sin*hx-m.neck*.72)
       +foot*.68*(front*m.paw+(1-front)*Math.max(0,-m.stride))
-      +plume*(angle*(.56-x)-m.spread*(y-.5))
+      +plume*(ca*ry-sa*rx-m.spread*ry)
       +m.bend*Math.sin(tau*x)
    grid[jj++]=u*n;grid[jj++]=v*n
   }
@@ -183,11 +205,17 @@ const forms=(()=>{
   const repeat=mode===0||mode===3
   const f=repeat?t-Math.floor(t):clamp(t)
   const m=pose(i,mode,f)
-  const index=repeat?Math.round(f*counts[mode])%counts[mode]:Math.round(f*(counts[mode]-1))
+  const frames=samples(n,mode)
+  const index=repeat?Math.round(f*frames)%frames:Math.round(f*(frames-1))
   const tile=frame(i,mode,index,n),s=size*22/16
   c.save()
+  const anchor=mode===5||rigs[i].move==='flip'||rigs[i].move==='roll'?0:.31*(1-clamp(m.lift*6))
   c.translate(x+d*m.dx*size,y-(.5+m.lift-m.compression*.5)*size)
-  c.rotate(angle+d*m.turn);c.scale(d*(1+m.compression*.22),1-m.compression)
+  // Rotate around the planted foot when grounded, around the torso in flight.
+  c.translate(0,anchor*size)
+  c.rotate(angle+d*m.turn)
+  c.translate(0,-anchor*size)
+  c.scale(d*(1+m.compression*.22),1-m.compression)
   if(mode===5)c.globalAlpha*=1-smooth((f-.48)/.52)
   c.drawImage(tile,-s/2,-s/2,s,s)
   c.restore()

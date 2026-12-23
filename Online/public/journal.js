@@ -90,14 +90,16 @@ function constellation(items){
  }
  entry('button','확인').onclick=()=>journal.close()
 }
-const motionLabels=['대기','공격','스킬','이동','피격','사망']
+const motionLabels=['대기','공격','스킬']
 let previewMode=0,previewAt=0,theater=false
+let lastContact=-1
 function previewSelect(j){
+ lastContact=-1
  theater=true;previewMode=j;previewAt=performance.now()
 }
 function previewHero(i){
  forms.draw(i,0,performance.now()/1550,380,444,207)
- ;['대기','공격','스킬'].forEach((name,j)=>{
+ motionLabels.forEach((name,j)=>{
   const x=190+j*120
   frameBox(x,181,110,46,'#ffdf95','#548361','#164f45')
   txt(name,x+55,204,21)
@@ -109,7 +111,9 @@ function showcaseHero(i){
  const basic=previewMode===1,legend=rank(i)===5
  const t=reduced.matches?.58:(performance.now()-previewAt)/1000
  const performing=basic||previewMode===2
- const p=performing?(reduced.matches?.59:Math.min(1,t%(basic?1.42:2.28)/(basic?.84:1.62))):1
+ const duration=basic?.84:1.46,rest=basic?.69:.86
+ const loop=Math.floor(t/(duration+rest)),elapsed=t-loop*(duration+rest)
+ const p=performing?(reduced.matches?.59:Math.min(1,elapsed/duration)):1
  const k=kind(i),shield=!basic&&['guard','thorn','aegis'].includes(k)
  const heal=!basic&&['heal','chorus'].includes(k)
  const close=(basic||k!=='drain')&&!shield&&!heal&&!ranged(i)&&!support(i)
@@ -118,46 +122,48 @@ function showcaseHero(i){
  scene(world,0,0,1280,720)
  box(0,0,1280,720,fade(0,720,'#09182bf9','#0a183a8c','#13254255','#0c1737ef'),0)
  const base=target?326:640
- const impact=Math.sin(Math.PI*unitInterval((p-.5)/.32))
- const tone=spellColor(i),s=legend?315:268
- const action=strikeTiming(p)
+ const reaction=unitInterval((p-.51)/.43)
+ const impact=Math.sin(Math.PI*Math.sqrt(reaction))**2
+ const tone=spellColor(i),s=legend?307:268
  const u={i,d:1,uid:1,x:base,aim:target?929:base,heal}
- const travel=previewMode===3
- const moveTime=t*motion[i].rate/6.7
- const x=travel?260+760*((moveTime%5)/5):base+action*(close?407:23)
- const y=501-(forms.rigs[i].type==='w'?20:0)
- const floor=(xx,r)=>{
-  c.beginPath();c.ellipse(xx,504,r,19,0,0,2*Math.PI);c.fillStyle='#0e162877';c.fill()
+ const mode=p<1?previewMode:0
+ const progress=mode?p:performing?(elapsed-duration)/rest:t*motion[i].rate/13
+ const root=forms.pose(i,mode,progress)
+ const travel=f=>base+strikeTiming(f)*(close?383:23)
+ const x=travel(p),y=501-(forms.rigs[i].type==='w'?20:0)
+ const floor=(xx,r,h)=>{
+  c.save();c.translate(xx,504);c.scale(1,.16)
+  const shade=c.createRadialGradient(0,0,0,0,0,r)
+  shade.addColorStop(0,'#090f23cf');shade.addColorStop(1,'#090f2300')
+  c.globalAlpha=1-unitInterval(h*2.1)
+  c.fillStyle=shade;c.fillRect(-r,-r,2*r,2*r);c.restore()
  }
- floor(x,122)
- if(travel){c.save();c.globalAlpha=Math.min(1,(moveTime%5)*3,(5-moveTime%5)*3); }
+ floor(x+s*root.dx,153,root.lift)
  if(target){
-  const tx=929+(heal?0:impact*53)
-  floor(tx,90)
-  c.save();c.translate(tx,394-impact*20);c.scale(-1,1);c.rotate(impact*.19)
-  animal(heal?0:2,0,105,210)
+  const tx=929+(heal?0:impact*32)
+  floor(tx,109,0)
+  const hurt=!heal&&reaction>0&&reaction<1
+  forms.draw(heal?0:2,hurt?4:0,hurt?reaction:t*.65,tx,500-impact*13,210,-1)
+  if(!heal&&!reduced.matches&&p>=.51&&p<.65&&lastContact!==loop){
+   lastContact=loop;soundtrack.play('hit',i)
+  }
+ }
+ if(legend)radiance(x+s*root.dx,y-s*(.5+root.lift),234,tone,.46)
+ if(close&&p>.31&&p<.56){
+  c.save()
+  for(let j=2;j>0;j--){
+   const earlier=p-j*.048
+   c.globalAlpha=(3-j)*.088*Math.sin(Math.PI*(p-.31)/.25)
+   forms.draw(i,mode,earlier,travel(earlier),y,s)
+  }
   c.restore()
  }
- if(legend)radiance(x,y-s*.5,234,tone,.49)
- if(close&&action>.2&&p<.59){
-  for(let j=3;j>0;j--){
-   c.globalAlpha=(4-j)*.09
-   animal(i,x-j*55,y-j*7,s)
-  }
-  c.globalAlpha=1
- }
- const progress=performing?p:travel?moveTime:previewMode===4?Math.min(1,t%1.3/.54):previewMode===5?Math.min(1,t%1.7/1.22):t*motion[i].rate/13
- const mode=performing&&p===1?0:previewMode
  forms.draw(i,mode,progress,x,y,s)
- if(travel)c.restore()
- if(p<1){
-  const root=forms.pose(i,previewMode,p)
-  spellFX(u,x+s*root.dx,y-s*(.45+root.lift),p,s,393,basic,true)
- }
+ if(mode)spellFX(u,x+s*root.dx,y-s*(.45+root.lift),p,s,393,basic,true)
  txt('★'.repeat(rank(i)+1)+'   '+names[i],640,63,34,gold)
- txt(['대기 동작','기본 공격',skill(i),'이동','피격','사망'][previewMode],640,117,43)
+ txt(['대기 동작','기본 공격',skill(i)][previewMode],640,117,43)
  btn('상세 보기',1020,38,206,()=>theater=false)
- motionLabels.forEach((label,j)=>btn(label,100+j*180,610,178,()=>previewSelect(j),previewMode===j?'#8147a2':teal))
+ motionLabels.forEach((label,j)=>btn(label,277+j*248,610,230,()=>previewSelect(j),previewMode===j?'#8147a2':teal))
 }
 function forestAir(){
  if(reduced.matches)return
