@@ -2127,7 +2127,6 @@ function inspect(i){
  box(164,75,952,630,color,28);box(168,79,944,622,fade(79,622,'#4c835f','#244e40'),25)
  roleBadge(c,i,255,157,21)
  txt(grades[r]+'  ·  '+typeName(i),398,157,26,color)
- btn('속성 설명',710,80,210,elementGuide)
  crest(c,i,255,110,21)
  txt('→',296,110,24,gold)
  emblem(c,favored[elementIds[i]],337,110,19)
@@ -2252,7 +2251,7 @@ function mobileControls(now){
   const current=Math.min(save.open,77)
   const funds=save.g.toLocaleString()+' G   ·   ◆ '+save.diamonds.toLocaleString()+' 다이아'
   sub.textContent=funds
-  if(['detail','catalog'].includes(overlay)||(!overlay&&page==='deck')){
+  if(overlay==='catalog'||(!overlay&&page==='deck')){
    const guide=document.createElement('button')
    guide.className='guide';guide.textContent='속성 설명';guide.onclick=elementGuide
    mobileTop.append(guide)
