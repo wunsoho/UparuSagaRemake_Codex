@@ -89,28 +89,72 @@ function constellation(items){
  }
  entry('button','확인').onclick=()=>journal.close()
 }
-let previewMode=0,previewAt=0
+let previewMode=0,previewAt=0,theater=false
+function previewSelect(j){
+ theater=true;previewMode=j;previewAt=performance.now()
+}
 function previewHero(i){
- const t=reduced.matches?.52:(performance.now()-previewAt)/1000
- const phase=previewMode?Math.min(1,t%1.65/(previewMode===1?.54:1)):1
- const u={i,d:1,uid:1,x:380,aim:478,heal:previewMode===2&&support(i)}
- const p=pose(u,t,phase,0)
  c.save()
- c.translate(380+p.offset,336-p.lift+(reduced.matches?0:4*Math.sin(t*motion[i].rate)))
- c.rotate(p.angle)
+ c.translate(380,340+(reduced.matches?0:4*Math.sin(performance.now()*.003)))
  animal(i,0,104,207)
  c.restore()
- if(previewMode===2&&phase<1){
-  c.save();c.translate(0,-80)
-  attackFX(u,380,420,phase,150)
-  c.restore()
- }
  ;['대기','공격','스킬'].forEach((name,j)=>{
   const x=190+j*120
-  frameBox(x,181,110,46,'#ffdf95',previewMode===j?'#ffdb78':'#548361',previewMode===j?'#eda847':'#164f45')
-  txt(name,x+55,204,21,previewMode===j?'#51311d':'white')
-  click(x,181,110,46,()=>{previewMode=j;previewAt=performance.now()})
+  frameBox(x,181,110,46,'#ffdf95','#548361','#164f45')
+  txt(name,x+55,204,21)
+  click(x,181,110,46,()=>previewSelect(j))
  })
+}
+function showcaseHero(i){
+ buttons=[]
+ const basic=previewMode===1,legend=rank(i)===5
+ const t=reduced.matches?.58:(performance.now()-previewAt)/1000
+ const p=previewMode?(reduced.matches?.59:Math.min(1,t%(basic?1.42:2.28)/(basic?.84:1.62))):1
+ const k=kind(i),shield=!basic&&['guard','thorn','aegis'].includes(k)
+ const heal=!basic&&['heal','chorus'].includes(k)
+ const close=(basic||k!=='drain')&&!shield&&!heal&&!ranged(i)&&!support(i)
+ const target=previewMode&&!shield
+ const world=[3,4,0,2,5][elementIds[i]]
+ scene(world,0,0,1280,720)
+ box(0,0,1280,720,fade(0,720,'#09182bf9','#0a183a8c','#13254255','#0c1737ef'),0)
+ const base=target?326:640
+ const impact=Math.sin(Math.PI*unitInterval((p-.5)/.32))
+ const tone=spellColor(i),s=legend?315:268
+ const action=strikeTiming(p)
+ const u={i,d:1,uid:1,x:base,aim:target?929:base,heal}
+ const poseNow=pose(u,t,p,0)
+ const x=base+action*(close?412:34)+poseNow.offset
+ const y=501-poseNow.lift*1.8-(close?Math.sin(Math.PI*unitInterval((p-.28)/.55))*66:0)
+ const floor=(xx,r)=>{
+  c.beginPath();c.ellipse(xx,504,r,19,0,0,2*Math.PI);c.fillStyle='#0e162877';c.fill()
+ }
+ floor(x,122)
+ if(target){
+  const tx=929+(heal?0:impact*53)
+  floor(tx,90)
+  c.save();c.translate(tx,394-impact*20);c.scale(-1,1);c.rotate(impact*.19)
+  animal(heal?0:2,0,105,210)
+  c.restore()
+ }
+ if(legend)radiance(x,y-s*.5,234,tone,.49)
+ if(close&&action>.2&&p<.59){
+  for(let j=3;j>0;j--){
+   c.globalAlpha=(4-j)*.09
+   animal(i,x-j*55,y-j*7,s)
+  }
+  c.globalAlpha=1
+ }
+ c.save();c.translate(x,y-s*.5);c.rotate(poseNow.angle)
+ const breathing=reduced.matches?0:.016*Math.sin(t*4)
+ c.scale(1-breathing,1+breathing)
+ animal(i,0,s/2,s)
+ c.restore()
+ if(!reduced.matches)forms.wing(c,i,x,y,s,1,t*motion[i].rate,Math.sin(Math.PI*p))
+ if(p<1)spellFX(u,x,y-s*.45,p,s,393,basic,true)
+ txt('★'.repeat(rank(i)+1)+'   '+names[i],640,63,34,gold)
+ txt(['대기 동작','기본 공격',skill(i)][previewMode],640,117,43)
+ btn('상세 보기',1020,38,206,()=>theater=false)
+ ;['대기','공격','스킬'].forEach((label,j)=>btn(label,276+j*249,610,230,()=>previewSelect(j),previewMode===j?'#8147a2':teal))
 }
 function forestAir(){
  if(reduced.matches)return
