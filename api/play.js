@@ -114,7 +114,7 @@ module.exports=async function play(req,res){
    else if(migrating||action||state.page==='fight')await client.query('UPDATE leaf_players SET state=$1,stamp=$2 WHERE id=$3',[result,now,id])
    if(!session)res.setHeader('X-Player',id)
    if(!action&&result.page==='fight'&&req.headers['x-frame']==='1'){
-    const {save,clock,payout,region,notice,...frame}=result
+    const {save,clock,payout,region,notice,log,...frame}=result
     frame.cd=Object.fromEntries(save.deck.map(i=>[i,result.cd[i]]))
     return [200,{...frame,partial:true}]
    }

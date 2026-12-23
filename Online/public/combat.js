@@ -57,7 +57,23 @@ function summon(b,i){
  spawn(b,i,1)
  return true
 }
+function member(log,i){
+ return log.members[i]??={i,damage:0,taken:0,heal:0}
+}
+function hurt(log,i,v,n){
+ if(log&&v.h>0){
+  const actual=Math.min(n,v.h)
+  if(v.d>0)member(log,v.i).taken+=actual
+  else if(i!=null)member(log,i).damage+=actual
+ }
+ v.h-=n
+}
+function mend(log,u,v,n){
+ if(log&&u.d>0)member(log,u.i).heal+=Math.min(v.max-v.h,n)
+ v.h=Math.min(v.max,v.h+n)
+}
 function tick(b){
+ const log=b.log
  const {stage,units,save,cd}=b
  let {time,mana,next,count,home,away}=b
  const elimination=isElimination(stage)
@@ -80,7 +96,7 @@ function tick(b){
  if(u.h<=0)continue
  let {i,d,x}=u,end=d>0?rightBase:leftBase,dist=elimination?Infinity:Math.abs(end-x),enemy,friend
  const k=kind(i)
- if(u.dot>0){u.dot--;if(u.dot%25===0)u.h-=u.tick;if(u.h<=0)continue}
+ if(u.dot>0){u.dot--;if(u.dot%25===0)hurt(log,u.dotSource,u,u.tick);if(u.h<=0)continue}
  if(u.stun>0){u.stun--;continue}
  const dt=u.slow>0?.01:.02
  if(u.slow>0)u.slow--
@@ -100,22 +116,22 @@ function tick(b){
  const r=rank(i),strength=multiplier(r)
  if(friend){
   const targets=k==='chorus'?units.filter(v=>v.d===d&&v.h>0&&Math.abs(v.x-x)<=range[i]):[friend]
-  for(const v of targets)v.h=Math.min(v.max,v.h+Math.floor(u.p*strength*(k==='chorus'?.6:1)))
+  for(const v of targets)mend(log,u,v,Math.floor(u.p*strength*(k==='chorus'?.6:1)))
  }else if(enemy){
   u.strikes=(u.strikes||0)+1
   const nearby=()=>units.filter(v=>v!==enemy&&v.d!==d&&v.h>0&&Math.abs(v.x-enemy.x)<175)
   const guarded=kind(enemy.i)==='guard'||units.some(v=>v.h>0&&v.d!==d&&kind(v.i)==='aegis')
-  const hit=(v,f)=>{const dmg=Math.ceil(u.p*f*affinity(i,v.i)*(guarded?.7:1));v.h-=dmg;v.hit=.14;return dmg}
+  const hit=(v,f)=>{const dmg=Math.ceil(u.p*f*affinity(i,v.i)*(guarded?.7:1));hurt(log,i,v,dmg);v.hit=.14;return dmg}
   const critical=k==='dash'&&u.strikes===1||k==='hunt'&&enemy.h<=enemy.max/2
   const dealt=hit(enemy,critical?2:1)
-  if(kind(enemy.i)==='thorn')u.h-=Math.ceil(dealt*.35)
+  if(kind(enemy.i)==='thorn')hurt(log,enemy.i,u,Math.ceil(dealt*.35))
   switch(k){
    case 'double':hit(enemy,.45);break
    case 'fire':case 'poison':
-    enemy.dotType=k;enemy.dot=k==='fire'?100:150;enemy.tick=Math.ceil(u.p*affinity(i,enemy.i)*(k==='fire'?.26:.17));break
+    enemy.dotSource=i;enemy.dotType=k;enemy.dot=k==='fire'?100:150;enemy.tick=Math.ceil(u.p*affinity(i,enemy.i)*(k==='fire'?.26:.17));break
    case 'ice':enemy.slow=50;break
    case 'stun':if(u.strikes%3===0)enemy.stun=40;break
-   case 'drain':if(u.h>0)u.h=Math.min(u.max,u.h+Math.floor(u.p*.4));break
+   case 'drain':if(u.h>0)mend(log,u,u,Math.floor(u.p*.4));break
    case 'wave':enemy.x=Math.max(leftBase,Math.min(rightBase,enemy.x+32*d));break
    case 'bolt':nearby().slice(0,2).forEach(v=>hit(v,.85));break
    case 'blast':nearby().forEach(v=>hit(v,.65));break
@@ -123,12 +139,13 @@ function tick(b){
   }
  }
  else if(d<0)home=Math.max(0,home-u.p)
- else if(!elimination)away=Math.max(0,away-u.p)}
+ else if(!elimination){if(log)member(log,i).damage+=Math.min(away,u.p);away=Math.max(0,away-u.p)}}
  }
 
  b.time=time;b.mana=mana;b.next=next;b.count=count;b.home=home;b.away=away
  let alive=0,defeated=false,enemies=0
  for(const u of units){
+  if(log&&u.d>0){member(log,u.i);if(u.h<=0)log.deaths++}
   if(u.h<=0){if(u.chief)defeated=true;continue}
   units[alive++]=u
   if(u.d<0)enemies++
