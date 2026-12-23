@@ -56,7 +56,7 @@ test('all 20 boss stages send the guard first, warn, then spawn one boss',()=>{
   assert.equal(b.units.filter(u=>u.chief).length,1)
  }
 })
-test('boss defeat wins immediately with living guards and awards only once',()=>{
+test('boss defeat awards once but the last surviving guard blocks victory',()=>{
  const save={open:4,lv:[],g:0}
  const play=engine(save)
  play('deck',4,0)
@@ -71,12 +71,21 @@ test('boss defeat wins immediately with living guards and awards only once',()=>
  b.units.find(u=>u.chief).h=0
  const resume=engine(save,b)
  resume('',0,0)
- const result=resume('',0,20)
- assert(result.units.some(u=>u.d<0))
+ const ongoing=resume('',0,20)
+ assert.equal(ongoing.page,'fight')
+ assert.equal(save.open,4)
+ assert.equal(save.tickets,tickets+1)
+ const guards=ongoing.units.filter(u=>u.d<0)
+ assert(guards.length>1)
+ for(const u of guards.slice(1))u.h=0
+ assert.equal(resume('',0,40).page,'fight')
+ guards[0].h=0
+ const result=resume('',0,60)
+ assert.equal(save.open,5)
  assert.equal(result.page,'result')
  assert.equal(result.win,true)
  assert.equal(save.tickets,tickets+1)
- resume('',0,40)
+ resume('',0,80)
  assert.equal(save.tickets,tickets+1)
 })
 test('one summon per type survives death and restore only in elimination',()=>{
@@ -198,4 +207,20 @@ test('destruction mana starts at 20, regenerates per battle second and respects 
   for(let i=0;i<200;i++)tick(b)
   assert.equal(b.mana,30)
  }
+})
+
+test('clearing the opening formation cannot win before the final boss enters',()=>{
+ const play=engine({open:12,lv:[],g:0})
+ play('deck',12,0)
+ const b=play('start',0,0)
+ for(const u of b.units)u.h=0
+ for(let i=0;i<149;i++)tick(b)
+ assert.equal(b.ended,false)
+ assert.equal(b.units.length,0)
+ tick(b)
+ assert.equal(b.units.length,1)
+ assert(b.units[0].chief)
+ b.units[0].h=0
+ tick(b)
+ assert(b.ended&&b.won)
 })

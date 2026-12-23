@@ -125,17 +125,16 @@ function tick(b){
  }
 
  b.time=time;b.mana=mana;b.next=next;b.count=count;b.home=home;b.away=away
- let alive=0,defeated=false,enemies=0,chief=false
+ let alive=0,defeated=false,enemies=0
  for(const u of units){
   if(u.h<=0){if(u.chief)defeated=true;continue}
   units[alive++]=u
   if(u.d<0)enemies++
-  if(u.chief)chief=true
  }
  units.length=alive
  if(elimination){
   const exhausted=alive===enemies&&save.deck.every(i=>cd[i]===-1)
-  b.won=bossId>=0?b.bossSent&&!chief:count===total(stage)&&enemies===0
+  b.won=enemies===0&&(bossId>=0?b.bossSent:count===total(stage))
   b.ended=b.won||exhausted
  }else{
   b.won=home>0&&!away

@@ -1121,8 +1121,8 @@ function drawHud(){
  }else{
   icon(7,84,84,53);icon(8,1189,84,53)
  }
- txt(isElimination(stage)?'아군 생존   '+allies:'우리 기지   '+home,247,61);txt(code(stage)+' '+mode(stage)+'   '+Math.floor(time)+'초',640,61,28,gold);txt(bossFight?'보스 처치 시 승리':isElimination(stage)?'남은 적   '+left:'적 기지   '+away,1030,61)
- if(isElimination(stage))txt('전사  '+(save.deck.length-reserve-allies+units.filter(u=>u.assist).length),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');if(bossFight)txt('소환 1회 · 마나 없음',1030,99,20,gold);else bar(844,91,380,isElimination(stage)?left/total(stage):away/600,'#ff799b')
+ txt(isElimination(stage)?'아군 생존   '+allies:'우리 기지   '+home,247,61);txt(code(stage)+' '+mode(stage)+'   '+Math.floor(time)+'초',640,61,28,gold);txt(isElimination(stage)?'남은 적   '+left:'적 기지   '+away,1030,61)
+ if(isElimination(stage))txt('전사  '+(save.deck.length-reserve-allies+units.filter(u=>u.assist).length),247,100,20,'#50efcb');else bar(56,91,380,home/600,'#50efcb');if(bossFight)txt('보스 포함 전원 처치',1030,99,20,gold);else bar(844,91,380,isElimination(stage)?left/total(stage):away/600,'#ff799b')
  const objective=isElimination(stage)?'종류별 1회 소환 · 적 전멸':'적 기지를 파괴하세요'
  const message=warning?'⚠ '+names[boss(stage)]+' 등장까지 '+Math.max(1,Math.ceil(simulation.next-time-1e-8))+'초':
   waiting?'선발대  '+count+' / '+guards+'   ·   보스 대기':
@@ -1136,7 +1136,7 @@ function drawHud(){
  if(!(isElimination(stage))){icon(7,leftBase,510,190);icon(8,rightBase,510,190)}
  if(portrait.matches){
   box(30,558,1220,127,'#264730eb',24)
-  txt(bossFight?'보스를 쓰러뜨리면 승리!':isElimination(stage)?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)
+  txt(isElimination(stage)?'아군 '+allies+'명     ·     남은 적 '+left+'명':'우리 기지 '+home+'     ·     적 기지 '+away,640,620,44,gold)
  }else{
  frameBox(26,551,1228,150)
  if(isElimination(stage)){txt('소환 가능',137,600,23);txt(reserve+' / '+save.deck.length,137,649,32,gold)}
@@ -1717,7 +1717,7 @@ function draw(){
  frameBox(30,585,1220,84)
  txt('★ '+names[save.leader]+' · '+auraText(save.leader),211,611,19,gold)
  txt('Lv.'+accountLevel(save)+'  ·  '+cap+'칸  ·  초상화를 드래그',211,644,17)
- txt(notice||(boss(stage)>=0?(finalStage(stage)?'최종 보스  ':'★ ')+names[boss(stage)]+' 처치 시 승리':isElimination(stage)?'각 우파루 1회 소환':'마나 최대 '+manaCap(save)),1045,627,19,gold)
+ txt(notice||(boss(stage)>=0?(finalStage(stage)?'최종 보스  ':'★ ')+names[boss(stage)]+' 포함 전원 처치':isElimination(stage)?'각 우파루 1회 소환':'마나 최대 '+manaCap(save)),1045,627,19,gold)
  btn('별빛 소환소'+(save.freeDay!==clock.day?'    ·    무료 1회':''),400,589,480,openShop,'#8147a2')
  txt('첫 승리 '+reward(stage)+' G   ·   반복 승리 '+Math.floor(reward(stage)/2)+' G   ·   보스권 '+save.tickets+'장   ·   6성권 '+save.legends+'장',640,692,21)
  }
