@@ -206,7 +206,8 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
 </form></dialog>
 <script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script src="/community.js"></script><script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn)
-const canvas=document.querySelector('main>canvas');let c=canvas.getContext('2d');const images=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png'].map(src=>{let a=new Image;a.src=src;return a})
+const canvas=document.querySelector('main>canvas');let c=canvas.getContext('2d');const artURLs=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png']
+const images=artURLs.map(()=>new Image())
 let detail=-1,catalog=false,failures=0,timer,pending=false
 let username='',session='',token='',slotIndex=0,bonus,notice
 try{session=localStorage.leafSession||'';token=localStorage.leafKey||''}catch{}
@@ -608,7 +609,8 @@ const send=(a,v)=>{if(connected&&queue.length<10){if(a==='summon'&&simulation){
  if(!pending){clearTimeout(timer);sync()}}}
 async function sync(){
  pending=true
- const [a='',v=0]=queue.shift()||[]
+ // Retry a failed launch as a launch. Visibility changes after login use normal sync.
+ const [a=page?'':'title',v=0]=queue.shift()||[]
  try{
  // Only read-only polls can be superseded by a command.
  poll=!a&&page==='fight'?new AbortController():null
@@ -747,6 +749,13 @@ function emblem(ctx,id,x,y,r){
 }
 function crest(ctx,i,x,y,r){emblem(ctx,elementIds[i],x,y,r)}
 function animal(i,x,y,s,ctx=c){
+ const sheet=i>=firstNew?6:i>=100?5:i>=65?4:i>=30?3:i>=5?2:0
+ if(!images[sheet].naturalWidth){
+  // The gallery and summon results can open before the large sheets arrive.
+  ctx.save();ctx.fillStyle='#ffedba';ctx.beginPath()
+  ctx.ellipse(x,y-s*.45,s*.27,s*.35,0,0,Math.PI*2);ctx.fill();ctx.restore()
+  return
+ }
  if(i<5)return icon(i,x,y,s,ctx)
  if(i>=firstNew){
   const img=images[6],j=i-firstNew,w=img.width/12
@@ -1381,7 +1390,7 @@ function roadView(){
   c.fillStyle='#04162466';c.beginPath();c.ellipse(x,y+4,size*.39,17,0,0,Math.PI*2);c.fill()
   const tile=last?3:[0,1,2,0,2,1,0,2,1,2,0,1][j]
   c.globalAlpha=locked&&!last?.78:1
-  c.drawImage(images[7],tile*256,region*256,256,256,x-size/2,base-size,size,size)
+  if(images[7].naturalWidth)c.drawImage(images[7],tile*256,region*256,256,256,x-size/2,base-size,size,size)
   c.globalAlpha=1
   if(chief>=0){
    const radius=last?157:115
@@ -2025,16 +2034,26 @@ function frame(now=0){
  syncWorldTools()
  requestAnimationFrame(frame)
 }
-async function loadArt(img){
+async function loadArt(src,index){
+ const img=images[index]
+ img.fetchPriority=index<3?'high':'low'
+ img.src=src
  for(;;){
   try{await img.decode();return}
   catch{
-   txt('그림을 다시 불러오는 중…',640,430,22)
+   if(index<3)txt('그림을 다시 불러오는 중…',640,430,22)
    await new Promise(resolve=>setTimeout(resolve,2000))
    img.src=img.src
   }
  }
 }
 txt('원정대 준비 중…',640,350,32)
-Promise.all(images.map(loadArt)).then(()=>{sync();frame()})
+// Run the first server request in parallel with the three title sheets.
+sync()
+const art=artURLs.map(loadArt)
+Promise.all(art.slice(0,3)).then(()=>frame())
+for(const sheet of art.slice(3))sheet.then(()=>{
+ signature='';padKey='';sprites.clear();lastSnapshot=null
+ if(reveal)reveal.masks=null
+})
 </script></html>

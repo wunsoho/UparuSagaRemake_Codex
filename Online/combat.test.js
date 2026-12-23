@@ -159,3 +159,24 @@ test('all 39 elimination stages deploy the whole formation at time zero without 
   assert.equal(restored('',0,5020).win,true)
  }
 })
+
+test('launch clears the previous screen before combat advances and keeps permanent progress',()=>{
+ for(const page of ['map','area','deck','fight','pause','result']){
+  const [,b]=start()
+  summon(b,0)
+  b.page=page
+  b.away=0
+  b.save.g=1250
+  b.save.diamonds=20
+  b.payout={gold:50}
+  b.notice='old'
+  const saved=structuredClone(b.save)
+  const opened=engine(b.save,b)('title',0,60000)
+  assert.equal(opened.page,'title')
+  assert.equal(opened.time,0)
+  assert.deepEqual(opened.units,[])
+  assert.equal(opened.payout,undefined)
+  assert.equal(opened.notice,'')
+  assert.deepEqual(opened.save,saved)
+ }
+})

@@ -36,6 +36,11 @@ test('Vercel PostgreSQL guest, claim race, account, cold fight resume and logout
  await new Promise(resolve=>setTimeout(resolve,120))
  const b=await send('','',other)
  assert(b.time>=.1&&b.units[0].i===2)
+ const launch=await send('a=title','',other)
+ assert.equal(launch.page,'title')
+ assert.deepEqual(launch.units,[])
+ assert.equal(launch.save.g,200)
+ assert.equal((await send('','',other)).page,'title')
  const friendGuest=(await send('')).guest
  const friendUser={...user,name:'f'+randomBytes(6).toString('hex')}
  const friendKey=(await send('auth=register',friendGuest,'',friendUser)).key

@@ -72,6 +72,14 @@ let last=null
 return function(action='',v,now=performance.now(),ally){
  const clock=economy.calendar()
  if(save.daily?.day!==clock.day)save.daily={day:clock.day,count:missions.map(()=>0),claimed:[]}
+ // A new document starts at the title. Never simulate an abandoned battle
+ // or award a result while opening the game.
+ if(action==='title'){
+  page='title';region=stage=0;units=[];cd=undefined
+  serial=count=time=acc=0;next=1;bossSent=false
+  mana=home=away=win=payout=undefined
+  bonus=notice=''
+ }
  if(page==='fight'){
    acc+=Math.max(0,Math.min(4000,now-(last??0)))
    advance()
@@ -79,7 +87,6 @@ return function(action='',v,now=performance.now(),ally){
  last=now
  const valid=Number.isInteger(v)&&v>=0
  if(action==="deck")notice=""
- if(action==='title')page='title'
  if(action==='map')page='map'
  if(action==='area'&&valid&&v<6){region=v;page='area'}
  if(action==='deck'&&valid&&v<78&&v<=save.open){stage=v;region=Math.floor(v/13);page='deck'}
