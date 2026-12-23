@@ -1,5 +1,6 @@
+const board=require('./missions')
 const combat=require('./public/combat')
-const {isElimination,canOpenShop,missions,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
+const {isElimination,canOpenShop,kind,support,stats,strength:multiplier,names,cost,hp,power,speed,range,rank,boss,capacity,total,reward}=require('./public/data')
 const economy=require('./economy')
 module.exports=function(save,state={},guest=false){
 save.owned??=[0,1,2,3,4]
@@ -39,13 +40,9 @@ for(const u of units)serial=Math.max(serial,u.uid??(u.uid=serial+1))
 function snapshot(){
  return {save,stage,units,time,mana,cd,next,count,home,away,serial,bossSent}
 }
-function progress(index){
- const daily=save.daily
- daily.count[index]=Math.min(missions[index].target,daily.count[index]+1)
-}
 function summon(i){
  const b=snapshot()
- if(page==='fight'&&combat.summon(b,i)){progress(0);mana=b.mana;serial=b.serial}
+ if(page==='fight'&&combat.summon(b,i)){board.record(save,'summons');mana=b.mana;serial=b.serial}
 }
 function advance(){
  const b=snapshot()
@@ -59,9 +56,10 @@ function advance(){
    save.tickets++
    bonus=names[id]+' 격파 · 소환권 +1'
   }
+  if(defeated)board.record(save,'boss')
   if(b.ended){
    win=b.won
-   progress(2);if(win)progress(1)
+   board.record(save,'battles');if(win)board.record(save,'wins')
    page='result'
    payout=economy.finish(save,stage,win,economy.calendar())
   }
@@ -71,7 +69,7 @@ function advance(){
 let last=null
 return function(action='',v,now=performance.now(),ally){
  const clock=economy.calendar()
- if(save.daily?.day!==clock.day)save.daily={day:clock.day,count:missions.map(()=>0),claimed:[]}
+ board.reset(save,clock)
  // A new document starts at the title. Never simulate an abandoned battle
  // or award a result while opening the game.
  if(action==='title'||guest&&page!=='title'){
@@ -94,21 +92,15 @@ return function(action='',v,now=performance.now(),ally){
 
  if(page==='map'||page==='title'){
   clock.gifts=economy.attendance
-  if(action==='mission'&&valid&&v<missions.length){
-   const task=missions[v],daily=save.daily
-   if(daily.count[v]>=task.target&&!daily.claimed.includes(v)){
-    daily.claimed.push(v)
-    save.g+=task.gold||0
-    save.normalTickets+=task.tickets||0
-   }
-  }
-  if(action==='checkin')economy.checkIn(save,clock)
+  board.claim(save,action,v)
+  if(action==='checkin'&&economy.checkIn(save,clock))board.record(save,'attendance')
  }
- if(canOpenShop(page)&&action?.startsWith('fuse-'))economy.fuse(save,action,v)
- if(canOpenShop(page)&&economy.offers.has(action)){
-  economy.buy(save,action,v,clock)
+ if(canOpenShop(page)&&action?.startsWith('fuse-')&&economy.fuse(save,action,v))board.record(save,'fusion')
+ if(canOpenShop(page)&&economy.offers.has(action)&&economy.buy(save,action,v,clock)){
+  board.record(save,'draws',save.lastDraw.length)
  }
  if(page==='deck'&&valid&&v<names.length&&save.owned.includes(v)){
+  const previousLevel=save.lv[v],foodCount=save.food.join()
   if(action==='leader'&&save.deck.includes(v))save.leader=v
   if(/^feed[012]$/.test(action))economy.feed(save,v,Number(action[4]))
   if(/^slot[0-7]$/.test(action)&&Number(action[4])<capacity(save)){
@@ -126,8 +118,13 @@ return function(action='',v,now=performance.now(),ally){
   }
   let price=60+40*save.lv[v]
   if(action==='upgrade'&&save.lv[v]<29&&save.g>=price){save.g-=price;if(++save.lv[v]===29)save.xp[v]=0}
+  if(previousLevel!==save.lv[v]||foodCount!==save.food.join())board.record(save,'upgrade')
  }
- if(canOpenShop(page))economy.collect(save,action,v)
+ if(canOpenShop(page)){
+  const version=save.purchase
+  economy.collect(save,action,v)
+  if(action==='redeem'&&save.purchase>version)board.record(save,'draws')
+ }
  if(action==='start'&&['deck','result'].includes(page)){
   start()
   const b=snapshot()

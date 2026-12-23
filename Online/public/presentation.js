@@ -72,7 +72,7 @@ let rewardSource
 document.addEventListener('pointerdown',e=>{rewardSource=[e.clientX,e.clientY]},true)
 function flyFunds(gems,amount){
  const modal=document.querySelector('dialog[open]')
- const wallet=modal?.querySelector(gems?'.wallet b':'#wallet')
+ const wallet=modal?.querySelector(gems?'.wallet b,#wallet':'#wallet')
  const view=canvas.getBoundingClientRect()
  const point=(x,y)=>[view.left+x*view.width/1280,view.top+y*view.height/720]
  const rect=wallet?.getBoundingClientRect()

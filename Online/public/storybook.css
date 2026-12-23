@@ -10,10 +10,10 @@ button:enabled{transition:transform .12s,filter .12s,box-shadow .12s}
  text-shadow:0 1px #fff7;letter-spacing:-.035em;white-space:nowrap
 }
 #hub button.summon,#hub .ready button,#hub form button,#mobilePad .actions:not(.cards) .primary,
-dialog button[type=submit],nav button[aria-pressed=true],#tasks button:enabled{
+dialog button[type=submit],nav button[aria-pressed=true]{
  --face:#36c9a0;--base:#068571;--lip:#006254;--edge:#165b47;--text:#fffbe0;text-shadow:0 1px 2px #154535
 }
-#hub button:disabled,dialog button:disabled:not(#tasks button),#mobilePad .actions:not(.cards) button:disabled{
+#hub button:disabled,dialog button:disabled,#mobilePad .actions:not(.cards) button:disabled{
  color:#5d645a;background:#dadbc9;border-color:#a6a68f;box-shadow:inset 0 2px #fff7,0 2px #929581;cursor:default
 }
 #hub button:enabled:active,dialog button:enabled:active,#mobilePad .actions:not(.cards) button:active,nav button:active{
@@ -31,10 +31,6 @@ dialog input{background:#fffbed;border:1px solid #c29c68;box-shadow:inset 0 2px 
 #hub header{background:linear-gradient(#40785e,#245541);padding:9px 12px 12px 16px}
 #hub header button{width:34px;height:32px;margin:0;padding:0;font:900 25px/26px system-ui;border-radius:50%;--face:#ffac78;--base:#f87554;--lip:#b54330;--edge:#843327;--text:#64221c}
 #hub header h2{color:#fff3cd;text-shadow:0 2px #12382f;letter-spacing:-.04em}
-#tasks button{border-radius:14px;padding:12px 15px;row-gap:7px;margin-top:12px}
-#tasks button:enabled{background:linear-gradient(#fff5cb,#ffdc85);color:#573618;text-shadow:none;--lip:#b66830;--edge:#824724}
-#tasks button:disabled{background:#203e3466;box-shadow:inset 0 1px 4px #15322a44;text-shadow:none}
-#tasks progress{accent-color:#2ec58c}
 #ticketPrompt{max-width:345px;text-align:center;word-break:keep-all}
 #ticketPrompt p{font-size:15px;line-height:1.6}
 #ticketPrompt footer{gap:12px}
@@ -186,3 +182,56 @@ body.intro #mobileTop strong{color:#fff4b1;paint-order:stroke fill;-webkit-text-
  .newsPager{grid-column:1;grid-row:2;padding:5px 0 8px}
  .newsCover span{font-size:11px;padding:3px 9px;top:6px;left:6px}
 }
+
+#missions{width:min(532px,95vw);padding:0;background:#fff3d4;color:#533424;overflow:hidden}
+#missions[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;height:min(690px,89dvh)}
+#missions header,#missions footer,.periods,.questInfo{display:flex;align-items:center}
+#missions header{background:linear-gradient(110deg,#133f35,#23765e);gap:10px;padding:9px 15px;color:white}
+#missions h2{margin-right:auto;font-size:22px;color:#fff1bd}
+#missions button{width:auto;margin:0;line-height:1.15;font-size:16px}
+#missions header button{border-radius:50%;height:33px;width:33px;padding:0;font-size:24px}
+.periods{gap:7px;padding:12px 12px 5px}
+#missions .periods button{position:relative;flex:1;white-space:nowrap;font-size:clamp(13px,4vw,17px);padding:9px 2px}
+#missions button[aria-pressed=true],#claimAll:enabled,.quest.ready button{background:linear-gradient(#32c49b,#087b66);color:white;border-color:#16604a;box-shadow:inset 0 2px #fff7,0 3px #125642;text-shadow:0 1px #11674e}
+.periods [data-alert]::after{content:'';position:absolute;top:-4px;right:2px;background:#fa5543;border:2px solid #fff2b7;border-radius:50%;height:10px;width:10px}
+#missions time{text-align:center;font-size:13px;color:#77502d;margin:6px;font-weight:bold}
+#tasks{overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 10px;scrollbar-color:#c79158 transparent}
+.quest{display:grid;align-items:center;grid-template-columns:45px minmax(0,1fr) auto;gap:11px;background:#fffbef;border:1px solid #ebcd92;border-radius:15px;padding:10px;margin-bottom:7px;box-shadow:0 2px #f0d5a3}
+.quest.ready{background:linear-gradient(110deg,#fff8bd,#ffdf9a);border-color:#ecaa42}
+.quest.claimed{background:#f0ebd8;box-shadow:none}
+.quest>canvas{width:100%;filter:drop-shadow(0 2px 1px #74301233)}
+.quest strong{font:17px Jua,sans-serif;color:#225741;word-break:keep-all}
+.quest progress{display:block;width:100%;height:9px;margin:5px 0;accent-color:#1fa076;border:0;border-radius:5px;background:#e8d9b9}
+.quest progress::-webkit-progress-bar{background:#e8d9b9;border-radius:5px}
+.quest progress::-webkit-progress-value{background:linear-gradient(#76db98,#1fa076);border-radius:5px}
+.questInfo{justify-content:space-between;font-size:13px;font-weight:700}
+.questInfo>span{display:inline-flex;gap:4px;align-items:center}
+.questInfo canvas,.questInfo .jewel{width:20px}
+.questInfo i{font:13px/16px Jua;text-align:center;width:16px;background:#ffc43e;border:1px solid #e19622;border-radius:50%;color:#9c5709}
+#missions .quest button{min-width:68px;height:39px;font-size:15px;padding:6px}
+#missions footer{padding:10px 15px 13px;border-top:1px solid #dcba7d;justify-content:space-between;gap:6px;background:#ffe3a9}
+#wallet{font:14px Jua,sans-serif;word-break:keep-all}
+@media(max-width:390px){
+ .quest{grid-template-columns:32px 1fr auto;gap:6px;padding:8px 5px}
+ .quest strong{font-size:15px}
+ #missions .quest button{min-width:53px;font-size:13px}
+ #missions footer{padding:8px 9px 12px}
+ #missions #claimAll{font-size:14px}
+ .questInfo{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #missions{width:min(790px,94vw)}
+ #missions[open]{grid-template-columns:34% 66%;grid-template-rows:auto auto minmax(0,1fr) auto}
+ #missions header{grid-row:1;grid-column:1;padding:5px 10px;gap:5px}
+ #missions header h2{font-size:18px}
+ #missions header canvas{width:26px;height:26px}
+ .periods{grid-column:2;grid-row:1;padding:4px 10px;background:#23765e}
+ #missions time{grid-column:1/3}
+ #tasks{grid-column:1/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7px;align-content:start;padding:2px 6px 8px}
+ .quest{grid-template-columns:32px 1fr auto;gap:6px;padding:6px}
+ .quest strong{font-size:14px}
+ .questInfo{font-size:12px}
+ #missions .quest button{min-width:52px;font-size:13px}
+ #missions footer{grid-column:1/3;padding:4px 12px 8px}
+}
+#worldTools button:nth-child(2)[data-alert]::after{background:#fa5543}

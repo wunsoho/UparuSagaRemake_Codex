@@ -145,7 +145,7 @@ test('daily missions count valid actions, persist claims and reset on a new Kore
  const run=engine(s)
  run('map',0,0);run('mission',0,0)
  assert.equal(s.g,0)
- for(let j=0;j<5;j++){
+ for(let j=0;j<3;j++){
   run('deck',0,0);run('start',0,0)
   run('summon',0,0);run('summon',0,0)
   assert.equal(s.daily.count[0],j+1)
@@ -154,11 +154,11 @@ test('daily missions count valid actions, persist claims and reset on a new Kore
  run('mission',0,0)
  const reload=engine(s,result)
  reload('mission',0,0)
- assert.equal(s.g,100)
+ assert.equal(s.normalTickets,1)
  s.daily.day='2000-01-01'
  reload('mission',0,0)
- assert.deepEqual(s.daily.count,[0,0,0])
- assert.equal(s.g,100)
+ assert.deepEqual(s.daily.count,[0,0,0,0,0])
+ assert.equal(s.normalTickets,1)
 })
 test('old saves get a single refund and keep levels, deck and current HP ratio',()=>{
  const s={open:0,g:90,lv:[4],owned:[0,1,2],deck:[0,1,2],leader:1,fragments:{0:5},evolved:{0:true,1:true,2:false}}
@@ -222,4 +222,69 @@ test('every six-star has one draw slot even when already owned',()=>{
  })
  assert.equal(s.exchangeTickets,0)
  collect(s,'redeem',s.purchase,()=>assert.fail('empty ticket balance'))
+})
+
+test('Korean midnight and Monday reset independent periods, preserving lifetime rewards',()=>{
+ const board=require('./missions'),{calendar}=require('./economy')
+ const s={lv:[],open:0,g:0}
+ engine(s)
+ const sun=calendar(Date.parse('2026-01-04T14:59:59Z'))
+ const mon=calendar(Date.parse('2026-01-04T15:00:00Z'))
+ assert.equal(sun.week,'2025-12-29')
+ assert.equal(mon.week,'2026-01-05')
+ board.reset(s,sun)
+ board.record(s,'wins',10)
+ board.claim(s,'achievement',0)
+ assert.equal(s.diamonds,5)
+ board.reset(s,mon)
+ assert.equal(s.daily.count[1],0)
+ assert.equal(s.weekly.count[1],0)
+ assert.equal(s.achievements.wins,10)
+ board.record(s,'wins')
+ board.reset(s,calendar(Date.parse('2026-01-05T15:00:00Z')))
+ assert.equal(s.daily.count[1],0)
+ assert.equal(s.weekly.count[1],1)
+ board.claim(s,'achievement',0)
+ assert.equal(s.diamonds,5)
+})
+test('claim all pays both completion bonuses and every unlocked tier once',()=>{
+ const s={open:0,g:0,lv:[]}
+ const play=engine(s)
+ play('map')
+ const board=require('./missions')
+ for(const [key,n] of Object.entries({wins:30,battles:50,draws:20,upgrade:1,boss:10,attendance:5,fusion:3}))board.record(s,key,n)
+ const result=play('claimAll')
+ assert.equal(s.g,3300)
+ assert.equal(s.normalTickets,7)
+ assert.equal(s.diamonds,70)
+ assert.deepEqual(s.daily.claimed,[0,1,2,3,4,5])
+ assert.equal(s.weekly.claimed.length,7)
+ const reload=engine(s,result)
+ reload('claimAll');reload('weekly',0);reload('mission',1)
+ assert.deepEqual([s.g,s.normalTickets,s.diamonds],[3300,7,70])
+})
+test('only successful attendance, draw, fusion and training count',()=>{
+ const s={open:0,g:4500,lv:[],fragments:{0:10}}
+ const play=engine(s)
+ play('title')
+ play('checkin');play('checkin')
+ play('ten',0);play('ten',0)
+ play('fuse'+'-0'.repeat(10),1);play('fuse'+'-0'.repeat(10),1)
+ assert.deepEqual(s.weekly.count,[0,0,0,10,1,1])
+ assert.equal(s.achievements.draws,10)
+ assert.equal(s.achievements.fusion,1)
+ play('deck',0);play('feed0',0)
+ assert.equal(s.daily.count[3],0)
+ play('upgrade',0)
+ assert.equal(s.daily.count[3],1)
+})
+test('old daily claims survive migration and achievement history uses verifiable progress',()=>{
+ const s={open:13,lv:[29],g:0,claimed:[4,9,12],checkins:30,owned:[0,100],
+  daily:{day:require('./economy').calendar().day,count:[5,1,3],claimed:[0]}}
+ const play=engine(s)
+ play('map');play('mission',0)
+ assert.equal(s.normalTickets,0)
+ assert.deepEqual(s.daily.count,[3,1,3,0,0])
+ const a=s.achievements
+ assert.deepEqual([a.wins,a.boss,a.maxed,a.stars,a.attendance,a.worlds],[13,3,1,1,30,1])
 })

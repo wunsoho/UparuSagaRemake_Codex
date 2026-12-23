@@ -29,10 +29,10 @@ for(let n=0;n<78;n++){
 }
 economy.finish=finish
 console.log('78 wins')
-assert.deepEqual(save.daily.count,[5,1,3])
+assert.deepEqual(save.daily.count,[3,3,5,1,1])
 act('map')
 const beforeDaily=save.normalTickets
-act('mission',2);act('mission',2)
+act('mission',0);act('mission',0)
 assert.equal(save.normalTickets,beforeDaily+1)
 assert.equal(save.tickets,21)
 assert.equal(save.claimed.length,20)

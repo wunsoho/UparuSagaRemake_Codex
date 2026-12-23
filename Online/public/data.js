@@ -90,11 +90,6 @@ function affinity(i,j){
 }
 const collectionGoals=[[10,20],[30,30],[50,50],[100,75],[150,100],[200,125]]
 const ticketPrice=100
-const missions=[
- {label:'전투에서 친구 소환',target:5,gold:100},
- {label:'모험 승리',target:1,gold:150},
- {label:'전투 완료 (승패 무관)',target:3,tickets:1}
-]
 const sortedIds=names.map((_,i)=>i).sort((a,b)=>rank(a)-rank(b)||a-b)
 const support=i=>['chorus','heal','aegis'].includes(kind(i))
 const tank=i=>['thorn','guard','aegis'].includes(kind(i))
@@ -123,4 +118,4 @@ for(let i=0;i<names.length;i++){
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]
-if(typeof module!=='undefined')module.exports={isElimination,canOpenShop,collectionGoals,ticketPrice,affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,manaCap,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
+if(typeof module!=='undefined')module.exports={isElimination,canOpenShop,collectionGoals,ticketPrice,affinity,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,manaCap,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
