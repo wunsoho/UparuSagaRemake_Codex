@@ -224,3 +224,27 @@ test('clearing the opening formation cannot win before the final boss enters',()
  tick(b)
  assert(b.ended&&b.won)
 })
+
+test('melee boss holds its ground until challenged, then closes slowly and counters ranged attacks',()=>{
+ const {speed,range}=require('./public/data')
+ const play=engine({open:12,lv:[],g:0})
+ play('deck',12,0)
+ const b=play('start',0,0)
+ b.units.length=0
+ for(let j=0;j<150;j++)tick(b)
+ const chief=b.units[0],origin=chief.x
+ for(let j=0;j<500;j++)tick(b)
+ assert.equal(chief.x,origin)
+ assert(summon(b,1))
+ const ally=b.units[1]
+ ally.h=ally.max=chief.h=chief.max=100000
+ for(let j=0;j<300;j++)tick(b)
+ assert(ally.x>70)
+ assert.equal(chief.x,origin)
+ ally.x=origin-range[1]
+ tick(b)
+ assert(Math.abs(origin-chief.x-speed[chief.i]*.02*.35)<1e-8)
+ for(let j=0;j<700;j++)tick(b)
+ assert(ally.h<ally.max)
+ assert(chief.x>=origin-260)
+})
