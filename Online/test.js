@@ -2,6 +2,9 @@ const engine=require('./engine'),assert=require('node:assert')
 let save={open:0,lv:[0,0,0,0,0],out:4,g:0},run=engine(save),t=0
 const act=(a,v)=>run(a,v,t)
 assert.equal(act('deck',77).page,'title')
+// Use a repeatable rotation of roulette prizes for the campaign balance test.
+const economy=require('./economy'),finish=economy.finish
+economy.finish=(s,stage,win,clock)=>finish(s,stage,win,clock,()=>stage%5)
 for(let n=0;n<78;n++){
  assert.equal(act('deck',n).page,'deck')
  if(n===4)act("slot4",4)
@@ -21,6 +24,7 @@ for(let n=0;n<78;n++){
  assert(b.win,'failed '+n+' '+JSON.stringify(save))
  assert.equal(save.open,n+1)
 }
+economy.finish=finish
 console.log('78 wins')
 assert.deepEqual(save.daily.count,[5,1,3])
 act('map')

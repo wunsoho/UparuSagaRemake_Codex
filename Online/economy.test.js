@@ -63,3 +63,21 @@ assert(buy(bossDraw,'draw',0,sat,()=>0))
 assert.deepEqual(bossDraw.lastDraw,[{i:0,duplicate:true}])
 assert.equal(bossDraw.fragments[0],1)
 assert.equal(bossDraw.tickets,0)
+
+require('node:test')('title attendance shop grants exactly one daily summon across reloads',()=>{
+ const player={open:0,lv:[],g:0}
+ const play=engine(player)
+ const claimed=play('checkin',0,0)
+ assert.equal(claimed.page,'title')
+ assert.equal(player.claimDay,claimed.clock.day)
+ const version=player.purchase
+ const result=play('free',version,0)
+ assert.equal(result.page,'title')
+ assert.equal(player.freeDay,result.clock.day)
+ assert.equal(player.purchase,version+1)
+ assert.equal(player.lastDraw.length,1)
+ const restored=JSON.parse(JSON.stringify(result))
+ const again=engine(restored.save,restored)('free',version+1,0)
+ assert.deepEqual(again.save.lastDraw,player.lastDraw)
+ assert.equal(again.save.purchase,version+1)
+})
