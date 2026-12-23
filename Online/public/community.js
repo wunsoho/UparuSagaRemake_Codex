@@ -96,25 +96,80 @@ function bookAction(a,v){
  bookBusy=true;send(a,v)
  content.querySelectorAll('button').forEach(b=>b.disabled=true)
 }
+// Only static artwork is inserted as SVG. All game and player data use textContent.
+function jewel(parent){
+ const gem=section('span','',parent,'jewel')
+ gem.setAttribute('aria-hidden','true')
+ gem.innerHTML='<svg viewBox="0 0 32 28"><path fill="#087396" stroke="#105484" stroke-width="2" stroke-linejoin="round" d="M2 10 9 2H23L30 10 16 26Z"/><path fill="#4edfff" d="M2 10 9 2H23L30 10Z"/><path fill="#118dde" d="M2 10H30L16 26Z"/><path fill="#76f7ff" d="M10 10H22L16 26Z"/><path fill="#e2ffff" d="M10 10 16 2 22 10ZM2 10 9 2 10 10Z"/><path fill="#278bda" d="M16 2H23L22 10Z"/></svg>'
+}
+function ticket(parent){
+ const pic=section('div','',parent,'ticketArt')
+ pic.setAttribute('aria-hidden','true')
+ pic.innerHTML=`<svg viewBox="0 0 146 110">
+ <defs>
+  <linearGradient id="ticketGold" x2="0" y2="1"><stop stop-color="#fff9a4"/><stop offset=".45" stop-color="#ffce4e"/><stop offset="1" stop-color="#f58723"/></linearGradient>
+  <linearGradient id="ticketSky" x2=".3" y2="1"><stop stop-color="#be90ff"/><stop offset="1" stop-color="#6032ac"/></linearGradient>
+ </defs>
+ <g transform="rotate(-15 73 55)" stroke-linejoin="round">
+  <path fill="url(#ticketGold)" stroke="#993c21" stroke-width="4" d="M21 21H125Q132 21 132 28V45a11 11 0 0 0 0 22V83Q132 90 125 90H21Q14 90 14 83V67a11 11 0 0 0 0-22V28Q14 21 21 21Z"/>
+  <path fill="url(#ticketSky)" stroke="#fff6b4" stroke-width="3" d="M24 29H122V41Q106 55 122 70V81H24V70Q40 55 24 41Z"/>
+  <path stroke="#ffed93" stroke-dasharray="5 4" stroke-width="3" d="M102 30V82"/>
+  <path fill="#fff4ca" d="M33 43Q53 56 66 50Q79 56 97 43Q95 56 86 57L92 58Q87 66 74 67H54Q43 66 38 58L44 57Q35 55 33 43"/>
+  <path stroke="#ae511a" stroke-width="6" fill="#ae511a" d="M66 27 74 45 95 48 79 61 83 81 66 71 48 81 52 61 37 48 58 45Z"/>
+  <path stroke="#fff6af" stroke-width="3" fill="url(#ticketGold)" d="M66 25 74 43 95 46 79 59 83 79 66 69 48 79 52 59 37 46 58 43Z"/>
+  <path fill="#fff6aa" d="M66 25V54L37 46 58 43ZM66 54 95 46 79 59 83 79Z"/>
+ </g>
+ <path fill="#fff9b3" d="M22 5q1 13 13 14Q23 20 22 33Q20 20 9 19Q20 18 22 5M119 79q1 12 12 13Q120 93 119 106Q117 93 106 92Q117 91 119 79"/>
+ </svg>`
+}
+function confirmTicket(redeem){
+ const prompt=document.getElementById('ticketPrompt')
+ const version=save.purchase
+ prompt.querySelector('h2').textContent=redeem?'6성 친구를 소환할까요?':'전설 교환권을 살까요?'
+ prompt.querySelector('p').textContent=redeem?'교환권 1장을 사용해요. 이미 보유한 친구가 나오면 전용 조각 1개를 받아요.':ticketPrice+' 다이아로 교환권 1장을 구매해요.'
+ const ok=prompt.querySelector('button:last-child')
+ ok.textContent=redeem?'소환하기':'구매하기'
+ ok.onclick=()=>{prompt.close();bookAction(redeem?'redeem':'voucher',version)}
+ prompt.showModal()
+}
 function book(){
- showHub('도감 보상 · 전설 교환','book')
- const wallet=section('div','',content,'friend')
- section('b','◆ '+save.diamonds+' 다이아',wallet)
- section('b','전설 교환권 '+save.exchangeTickets+'장',wallet)
- section('small','전설 교환권 1장으로 모든 6성 중 한 마리를 같은 확률로 뽑아요. 중복이면 전용 조각 1개를 받아요.')
- choice(content,'◆ '+ticketPrice+'  →  전설 교환권 1장',()=>{
-  if(confirm(ticketPrice+' 다이아로 전설 교환권 한 장을 구매할까요?'))bookAction('voucher',save.purchase)
- },save.diamonds<ticketPrice||bookBusy)
- if(save.exchangeTickets)choice(content,'6성 랜덤 소환 × 1',()=>{
-  if(confirm('전설 교환권 1장을 사용해 6성 한 마리를 무작위로 소환할까요?'))bookAction('redeem',save.purchase)
- },bookBusy)
- section('h3','수집 기록   '+save.owned.length+' / 200')
+ const scroll=hub.open&&hub.dataset.mode==='book'?hub.scrollTop:0
+ showHub('도감 보상','book')
+ const count=save.owned.length
+ const exchange=section('section','',content,'exchange')
+ const wallet=section('div','',exchange,'wallet')
+ section('span','보유 다이아',wallet)
+ jewel(wallet)
+ section('b',save.diamonds.toLocaleString(),wallet)
+ const offer=section('div','',exchange,'offer')
+ ticket(offer)
+ const description=section('div','',offer)
+ section('div','★★★★★★',description,'stars')
+ section('strong','전설 교환권',description)
+ section('div','보유 '+save.exchangeTickets+'장',description)
+ const buy=choice(exchange,'',()=>confirmTicket(false),save.diamonds<ticketPrice||bookBusy)
+ jewel(buy)
+ section('span',ticketPrice+'  ·  교환권 구매',buy)
+ if(save.exchangeTickets)choice(exchange,'6성 랜덤 소환',()=>confirmTicket(true),bookBusy).className='summon'
+ section('small','모든 6성의 소환 확률은 같아요. 중복 시 전용 조각 1개를 받아요.',exchange)
+ const ledger=section('section','',content,'ledger')
+ const heading=section('div','',ledger,'record')
+ section('b','수집 기록',heading)
+ section('span',count+' / '+names.length+'종',heading)
+ const meter=section('progress','',ledger)
+ meter.max=names.length;meter.value=count;meter.setAttribute('aria-label','도감 수집률')
  for(const [n,amount] of collectionGoals){
-  const row=section('div','',content,'friend')
-  section('b',n+'종  ·  ◆ '+amount,row)
-  const claimed=save.collection.includes(n)
-  choice(row,claimed?'수령 완료':n<=save.owned.length?'받기':(n-save.owned.length)+'종 남음',()=>bookAction('collect',n),claimed||n>save.owned.length||bookBusy)
+  const claimed=save.collection.includes(n),ready=count>=n&&!claimed
+  const row=section('div','',ledger,'milestone '+(claimed?'done':ready?'ready':'locked'))
+  section('b',n+'종',row)
+  const reward=section('span','',row)
+  jewel(reward);section('b','+'+amount,reward)
+  if(ready){
+   const claim=choice(row,'받기',()=>bookAction('collect',n),bookBusy)
+   claim.setAttribute('aria-label',n+'종 보상 받기')
+  }else section('span',claimed?'✓ 수령 완료':(n-count)+'종 남음',row,'status')
  }
+ hub.scrollTop=scroll
 }
 function updateBook(a,before){
  if(!bookBusy||!(a==='collect'||a==='voucher'||a==='redeem'))return

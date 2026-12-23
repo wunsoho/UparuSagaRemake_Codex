@@ -185,9 +185,11 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
 #mobileTop #worldTools button:last-of-type{width:19%}
 #mobileTop #worldTools button[data-alert]::after{right:18%}
 </style>
+<link rel="stylesheet" href="/storybook.css">
 <canvas id="vista" width="1280" height="720" aria-hidden="true"></canvas><div id="safe"><header id="mobileTop"></header><main><canvas width="1280" height="720"></canvas>
 <section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 속성 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main><section id="mobilePad"></section></div>
-<dialog id="hub"><header><h2 id="hubTitle"></h2><button onclick="hub.close()">닫기</button></header><div id="hubContent"></div></dialog>
+<dialog id="ticketPrompt" aria-labelledby="ticketTitle"><h2 id="ticketTitle"></h2><p></p><footer><button autofocus onclick="this.closest('dialog').close()">취소</button><button type="submit"></button></footer></dialog>
+<dialog id="hub" aria-labelledby="hubTitle"><header><h2 id="hubTitle"></h2><button aria-label="닫기" onclick="hub.close()">×</button></header><div id="hubContent"></div></dialog>
 <dialog id="missions"  aria-label="일일 미션">
 <h2>일일 미션</h2><small>매일 한국 시간 0시에 진행도와 보상이 초기화돼요.</small>
 <div id="tasks"></div><small id="wallet"></small>
@@ -522,7 +524,7 @@ function summonShop(){
  ]
  offers.forEach(([id,label,price,available,desc],j)=>{
   const x=40+j%2*610,y=108+140*Math.floor(j/2)
-  frameBox(x,y,590,128,j===5?gold:'#f8d493')
+  frameBox(x,y,590,128,j===5?gold:'#f8d493',j===5?'#855599':'#447b5d',j===5?'#41266b':'#24483e',24)
   animal([5,0,10,22,16,100][j],x+63,y+109,103)
   txt(label,x+237,y+40,26,j===5?gold:'white')
   txt(desc,x+349,y+99,18,'#fff4d0')
@@ -829,6 +831,9 @@ for(const event of ['pointerup','pointercancel','pointerleave'])window.addEventL
 canvas.onpointerleave=()=>pointer.x=-1
 const over=(x,y,w,h)=>pointer.x>=x&&pointer.x<x+w&&pointer.y>=y&&pointer.y<y+h
 const glyphs={
+ guide:'M12 2a10 10 0 1 0 .01 0 M12 11v6 M12 7v.5',
+ ticket:'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M16 6v2m0 3v2m0 3v2 M7 12h5m-2.5-2.5v5',
+ combine:'M12 2l6 6-6 6-6-6Z M5 11l-3 4 6 6 4-4 4 4 6-6-3-4',
  tasks:'M8 5H4V22H20V5H16 M8 3H16V7H8Z M8 14L11 17L16 11',
  gift:'M3 10h18V6H3z M5 10v11h14V10 M12 6v15 M12 6C0 6 7 -4 12 6C17 -4 24 6 12 6',
  user:'M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',
@@ -904,47 +909,74 @@ function glyph(name,x,y,size,color){
  c.strokeStyle=color;c.lineWidth=name==='pause'?4:2;c.lineCap=c.lineJoin='round'
  c.stroke(glyphs[name]);c.restore()
 }
+// Top, base, bevel, outline and lettering. Only the face moves on press.
+const enamel={
+ cream:['#fffae2','#ffda89','#d89044','#864c25','#623719'],
+ mint:['#95f0b7','#35c08b','#188462','#105944','#0e4637'],
+ berry:['#ffc099','#ff846b','#d7553e','#893322','#652516'],
+ magic:['#c9a9ff','#9963e4','#7641ad','#462676','#351752'],
+ quiet:['#e7e6d7','#c5c9ba','#989c8d','#646e60','#515d52']
+}
+const actionIcons={
+ '뒤로':'back','닫기':'close','Ⅱ':'pause','소환소':'magic','도감':'book','지도':'map',
+ '재도전':'retry','내 계정':'user','로그인 · 회원가입':'user','출석 보상':'gift','출석 완료':'check',
+ '소환소로 이동':'magic','속성 설명':'guide','무료 소환':'magic','오늘 완료':'check','조각 합성':'combine',
+ '전설 교환':'ticket','보상 · 교환':'gift','친구 지원':'user','이전':'back','다음':'arrow','자동 선택':'check'
+}
 function btn(t,x,y,w,f,col=teal,enabled=true){
  if(!enabled)f=null
  const label=t.replace('‹ ','').replace('   ▶','').replace(' !','')
- const prime=/모험 시작|전투 시작|다음 전투|오늘 보상 받기|계속하기|^확인$|덱 편성/.test(label)
- const key=({'뒤로':'back','닫기':'close','Ⅱ':'pause','소환소':'magic','도감':'book','지도':'map','재도전':'retry','내 계정':'user','로그인 · 회원가입':'user','출석 보상':'gift','출석 완료':'check'})[label]||(label.startsWith('별빛')?'magic':null)
+ const hero=label==='모험 시작'
+ const prime=hero||/전투 시작|다음 전투|오늘 보상 받기|계속하기|^확인$|덱 편성|무료 소환|1마리 합성/.test(label)
+ const key=actionIcons[label]||(label.startsWith('별빛')?'magic':label.includes(' G')?'coin':/사용|소환권/.test(label)?'ticket':null)
  const hover=f&&over(x,y,w,64),pressed=hover&&pointer.down
  const hitX=x,hitW=w
- const hero=label==='모험 시작',h=hero?66:prime?50:43
- const inset=Math.min(w*.09,Math.max(0,(w-label.length*19-(key?54:prime?65:24))/2))
+ const single=key==='pause'||(key==='close'&&w<115)
+ const h=hero?66:prime?50:43
+ const inset=single?(w-h)/2:Math.min(w*.09,Math.max(0,(w-label.length*19-(key?54:prime?65:24))/2))
  x+=inset;w-=2*inset
- const cy=y+32+(pressed?2:hover?-1:0)
- const tones=!f?['#ecedd9','#b7c2a6','#718062']:prime?['#edffae','#99db64','#43753a']:
-  key?['#fffce4','#ffdf9b','#a76b39']:['#fff2cd','#ffb67e','#ad5e37']
- const fill=fade(cy-h/2,h,hover?'white':tones[0],tones[1])
- const fg=!f?'#475442':prime?'#244921':'#633e23'
+ const cy=y+32+(pressed?3:hover?-1:0),top=cy-h/2
+ const r=single?h/2:hero?27:prime?19:15
+ const rare=key==='ticket'||col==='#8147a2'||col==='#7f50ac'
+ const [light,base,lip,edge,fg]=!f?enamel.quiet:prime?enamel.mint:key==='close'?enamel.berry:rare?enamel.magic:enamel.cream
  c.save()
- if(prime||page==='title'){
-  c.shadowBlur=pressed?4:15;c.shadowColor='#081d2e66';c.shadowOffsetY=pressed?1:5
+ box(x-2,top+(pressed?3:7),w+4,h+1,'#14261d4a',r+2)
+ box(x-2,top-2,w+4,h+(pressed?5:9),edge,r+2)
+ box(x,top,w,h+(pressed?1:5),lip,r)
+ box(x,top,w,h,fade(top,h,hover?'#fffde7':light,light,base,base),r)
+ c.strokeStyle=rare&&f?'#ffdf87':'#fff4ca';c.lineWidth=2;c.stroke()
+ box(x+3,top+3,w-6,h-6,'#ffffff05',r-3)
+ c.strokeStyle='#ffffff7a';c.lineWidth=1;c.stroke()
+ c.fillStyle='#ffffffaa';c.beginPath();c.ellipse(x+r*.7,top+6,4,1.6,-.35,0,7);c.fill()
+ if(hero||rare&&f){
+  sparkle(x+w-9,top+5,8,'#fff9bc');sparkle(x+w-1,top+15,3,'white')
  }
- box(x,cy-h/2+(pressed?1:4),w,h,tones[2],h/2)
- box(x,cy-h/2,w,h,fill,h/2)
- c.strokeStyle='#fff9d9';c.lineWidth=2;c.stroke()
- c.shadowBlur=0;c.shadowOffsetY=0
- if(prime)sparkle(x+w-18,cy-h/2+5,9,'#fffde3')
- if(prime){
-  const r=hero?24:17
-  const right=x+w-h/2
-  box(right-r,cy-r,2*r,2*r,'#16574a',r)
-  glyph(label==='확인'?'check':'arrow',right,cy,r+1,'#fff3ce')
-  if(hero)glyph('leaf',x+46,cy,31,'#287357')
-  txt(label,x+w/2-(hero?5:18),cy,hero?28:22,fg,w-(hero?112:62))
- }else if(key==='pause'||key==='close'&&w<115){
-  glyph(key,x+w/2,cy,25,fg)
- }else{
-  const size=Math.min(20,(w-(key?56:18))/label.length)
-  c.font='900 '+size+'px system-ui,sans-serif'
-  const width=c.measureText(label).width
-  if(key)glyph(key,x+w/2-width/2-17,cy,24,f?'#915325':fg)
-  txt(label,x+w/2+(key?17:0),cy,size,fg)
+ if(single)glyph(key,x+w/2,cy,23,fg)
+ else{
+  const arrow=prime&&w>=155,withIcon=hero||key&&w>=125
+  const font=hero?29:prime?22:20
+  c.font='900 '+font+'px system-ui,sans-serif'
+  const extra=withIcon?(hero?39:31):0
+  const width=Math.min(c.measureText(label).width,w-22-extra-(arrow?38:0))
+  const mid=x+w/2+(extra-(arrow?33:0))/2
+  if(withIcon){
+   const ix=mid-width/2-extra*.58
+   if(key==='coin'){
+    c.save();c.translate(ix,cy);c.scale(.36,.36)
+    prizeIcon({gold:30*(1+Math.floor(stage/13))},0,0);c.restore()
+   }else glyph(hero?'leaf':key,ix,cy,hero?30:23,fg)
+  }
+  if(arrow){
+   const right=x+w-h/2
+   box(right-h*.33,cy-h*.33,h*.66,h*.66,'#12694f',h/3)
+   glyph(label==='확인'?'check':'arrow',right,cy,h*.42,'#fff7ce')
+  }
+  txt(label,mid,cy+1,font,'#ffffff60',width)
+  txt(label,mid,cy,font,fg,width)
  }
- if(t.endsWith(' !'))box(x+w-20,cy-24,12,12,'#ffbb5e',6)
+ if(t.endsWith(' !')){
+  box(x+w-15,top-5,18,18,'#ff6247',9);c.strokeStyle='#fff4c0';c.lineWidth=2;c.stroke()
+ }
  c.restore()
  if(f)click(hitX,hero?y-9:y,hitW,hero?82:64,f)
 }
@@ -1937,7 +1969,16 @@ function mobileControls(now){
   function add(label,fn,prime=false,parent=actions){
    const b=document.createElement('button')
    b.textContent=label;b.onclick=fn
-   if(prime)b.className='primary'
+   if(prime)b.className=/^(뒤로|돌아가기|월드 선택|지도|일시정지|친구 지원|지원 ·)/.test(label)?'secondary':'primary'
+   const glyphKey=actionIcons[label]||(label.includes('보상 ·')?'gift':label==='돌아가기'?'back':null)
+   if(glyphKey&&parent===actions){
+    const badge=document.createElement('canvas')
+    badge.width=badge.height=48
+    const ctx=badge.getContext('2d')
+    ctx.scale(2,2);ctx.strokeStyle=b.className==='primary'?'#12543d':'#75421f'
+    ctx.lineWidth=2;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(glyphs[glyphKey])
+    b.prepend(badge)
+   }
    parent.append(b)
    return b
   }
