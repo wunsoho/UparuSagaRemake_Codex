@@ -10,8 +10,9 @@ function grade(offer,n){
 function calendar(now=Date.now()){
  const d=new Date(now+9*3600000)
  const day=d.toISOString().slice(0,10)
+ const week=new Date(Date.parse(day+'T00:00:00Z')-((d.getUTCDay()+6)%7)*86400000).toISOString().slice(0,10)
  if(d.getUTCDay()===0)d.setUTCDate(d.getUTCDate()-1)
- return {day,weekend:d.getUTCDay()===6?d.toISOString().slice(0,10):null}
+ return {day,week,now,weekend:d.getUTCDay()===6?d.toISOString().slice(0,10):null}
 }
 function init(s){
  s.accountXP??=(s.open||0)*25

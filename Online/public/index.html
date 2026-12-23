@@ -117,10 +117,6 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 @media (orientation:landscape){
  body.battle #vista{transform:translate(-50%,-50%);filter:none}
 }
-#tasks button{display:grid;grid-template-columns:1fr auto;gap:6px;text-align:left;font-size:14px;background:#34513f}
-#tasks button:enabled{background:#ffdf93;color:#13343f}
-#tasks progress{width:100%;grid-column:1/-1;height:6px;accent-color:#48b79a}
-#tasks span{font-size:12px;font-weight:700}
 #hub{width:min(560px,94vw);padding:16px;color:#fffbef}
 #hub header,#hub .friend,#hub .line{display:flex;align-items:center;gap:9px;justify-content:space-between}
 #hub header{position:sticky;top:-16px;background:#305b41;z-index:2;padding:8px;border-radius:14px}
@@ -143,7 +139,6 @@ button:hover{filter:brightness(1.15)}button:active{transform:translateY(2px)}
 #grid button.active{background:#286650;box-shadow:inset 0 0 0 .18cqw #ffe186}
 #grid{scrollbar-color:#ffe0a4 #375939}
 dialog [role=alert]{color:#ffdbba}
-#tasks button:disabled{color:#f4ffe1}
 #hub button:disabled,dialog button:disabled{box-shadow:none;border-color:transparent}
 #hub .line{margin:12px 0}
 #hub .line input,#hub select{min-width:0;flex:1;background:#f6f5e9;color:#122441;border:none;font-size:16px;padding:10px;border-radius:10px;margin:0}
@@ -189,10 +184,13 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
 <section id="roster" hidden><nav><input type="search" aria-label="친구 검색" placeholder="이름 · 속성 · 스킬 검색"><output></output></nav><div id="grid"></div></section></main><section id="mobilePad"></section></div>
 <dialog id="ticketPrompt" aria-labelledby="ticketTitle"><h2 id="ticketTitle"></h2><p></p><footer><button autofocus onclick="this.closest('dialog').close()">취소</button><button type="submit"></button></footer></dialog>
 <dialog id="hub" aria-labelledby="hubTitle"><header><h2 id="hubTitle"></h2><button aria-label="닫기" onclick="hub.close()">×</button></header><div id="hubContent"></div></dialog>
-<dialog id="missions"  aria-label="일일 미션">
-<h2>일일 미션</h2><small>매일 한국 시간 0시에 진행도와 보상이 초기화돼요.</small>
-<div id="tasks"></div><small id="wallet"></small>
-<form method="dialog"><button type="submit">닫기</button></form></dialog>
+<dialog id="missions" aria-label="미션">
+<header><h2>원정대 미션</h2><button aria-label="닫기" onclick="this.closest('dialog').close()">×</button></header>
+<div class="periods"><button>일일 미션</button><button>주간 미션</button><button>업적</button></div>
+<time></time>
+<div id="tasks"></div>
+<footer><span id="wallet"></span><button id="claimAll">모두 받기</button></footer>
+</dialog>
 <dialog id="accountBox"><form id="accountForm" method="dialog">
 <h2 id="accountTitle"></h2>
 <small id="accountHint"></small>
@@ -234,7 +232,7 @@ main>#worldTools{position:absolute;right:4.6%;top:3.4%;height:13%;font-size:1.36
  <footer><label><input type="checkbox"> 오늘 하루 보지 않기</label><button type="submit">확인</button></footer>
 </form></dialog>
 <script src="/sound.js"></script><script src="/presentation.js"></script>
-<script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script src="/community.js"></script><script>
+<script src="/missions.js"></script><script src="/data.js"></script><script src="/combat.js"></script><script src="/forms.js"></script><script src="/community.js"></script><script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn)
 const canvas=document.querySelector('main>canvas');let c=canvas.getContext('2d');const artURLs=['/0.png','/1.png','/2.png','/3.png','/4.png','/5.png','/6.png?v=painted2','/7.png']
 const images=artURLs.map(()=>new Image())
@@ -245,19 +243,83 @@ let page,region,save,stage,units,mana,cd,time,count,home,away,win,buttons=[],con
 let shop=false,reveal=null,clock={},payout,buying=false
 let attendanceOpen=false
 const missionBox=document.getElementById('missions')
-function unclaimed(){return missions.some((m,i)=>save.daily.count[i]>=m.target&&!save.daily.claimed.includes(i))}
-function openMissions(){renderMissions();missionBox.showModal()}
-function renderMissions(){
- const daily=save.daily
- document.getElementById('wallet').textContent=save.g+' G   ·   ◆ '+save.diamonds+' 다이아   ·   일반 소환권 '+save.normalTickets+'장'
- document.getElementById('tasks').replaceChildren(...missions.map((m,i)=>{
-  const n=daily.count[i],done=daily.claimed.includes(i)
-  const b=document.createElement('button')
-  b.disabled=done||n<m.target
-  b.innerHTML='<b>'+m.label+'</b><b>'+n+' / '+m.target+'</b><progress value="'+n+'" max="'+m.target+'"></progress><span>'+(m.gold?m.gold+' G':'일반 소환권 1장')+'</span><span>'+(done?'수령 완료':b.disabled?'진행 중':'보상 받기')+'</span>'
-  b.onclick=()=>send('mission',i)
-  return b
+const missionTabs=[...missionBox.querySelectorAll('.periods button')]
+const claimButton=document.getElementById('claimAll')
+let missionTab=0,missionSave,missionGroups,missionTimer,clockOffset=0
+function groups(){
+ if(missionSave!==save){
+  missionSave=save
+  missionGroups=missionBoard.lists.map((_,i)=>missionBoard.rows(save,i))
+ }
+ return missionGroups
+}
+function unclaimed(){return groups().some(rows=>rows.some(m=>m.ready))}
+function updateDeadline(){
+ const text=missionBox.querySelector('time')
+ if(missionTab===2){text.textContent='영구 누적 · 단계별 1회 지급';return}
+ const day=missionTab?clock.week:clock.day
+ const end=Date.parse(day+'T00:00:00+09:00')+(missionTab?7:1)*86400000
+ const seconds=Math.max(0,Math.ceil((end-Date.now()-clockOffset)/1000))
+ const pad=n=>String(Math.floor(n)).padStart(2,'0')
+ text.textContent=(missionTab?'월요일':'매일')+' 0시 초기화 · '+(seconds>=86400?Math.floor(seconds/86400)+'일 ':'')+
+  pad(seconds/3600%24)+':'+pad(seconds/60%60)+':'+pad(seconds%60)
+}
+function openMissions(){
+ missionTab=0
+ renderMissions(true)
+ missionBox.showModal()
+ missionTimer=setInterval(updateDeadline,1000)
+}
+missionBox.addEventListener('close',()=>clearInterval(missionTimer))
+missionTabs.forEach((tab,i)=>tab.onclick=()=>{missionTab=i;renderMissions(true)})
+function claimMission(action,id=0){
+ for(const b of missionBox.querySelectorAll('#tasks button,#claimAll'))b.disabled=true
+ send(action,id)
+}
+claimButton.onclick=()=>claimMission('claimAll')
+function missionIcon(parent,key){
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=96
+ tile.setAttribute('aria-hidden','true')
+ decorateBadge(tile,key)
+ parent.append(tile)
+}
+function renderMissions(resetScroll=false){
+ const all=groups()
+ missionTabs.forEach((tab,i)=>{
+  tab.setAttribute('aria-pressed',missionTab===i)
+  tab.toggleAttribute('data-alert',all[i].some(m=>m.ready))
+ })
+ updateDeadline()
+ const available=all.flat().filter(m=>m.ready).length
+ claimButton.disabled=!available
+ claimButton.textContent='모두 받기'+(available?' ('+available+')':'')
+ document.getElementById('wallet').textContent=save.g.toLocaleString()+' G  ·  ◆ '+save.diamonds.toLocaleString()+'  ·  일반권 '+save.normalTickets+'장'
+ const list=document.getElementById('tasks')
+ const position=resetScroll?0:list.scrollTop
+ const order=m=>m.done?2:m.ready?0:1
+ const rows=all[missionTab].slice().sort((a,b)=>order(a)-order(b))
+ list.replaceChildren(...rows.map(m=>{
+  const row=document.createElement('div')
+  row.className='quest'+(m.done?' claimed':m.ready?' ready':'')
+  missionIcon(row,m.icon)
+  const body=section('div','',row)
+  section('strong',m.label,body)
+  const meter=section('progress','',body)
+  meter.max=m.target;meter.value=m.count;meter.setAttribute('aria-label',m.label)
+  const line=section('div','',body,'questInfo')
+  section('span',m.count+' / '+m.target,line)
+  const prize=section('span','',line)
+  if(m.reward==='gem')jewel(prize)
+  else if(m.reward==='ticket')missionIcon(prize,'ticket')
+  else section('i','★',prize)
+  prize.append(m.reward==='ticket'?'일반권 '+m.amount+'장':m.amount.toLocaleString()+(m.reward==='gold'?' G':''))
+  const b=section('button',m.done?'완료':m.ready?'받기':'진행 중',row)
+  b.disabled=!m.ready
+  b.onclick=()=>claimMission(['mission','weekly','achievement'][missionTab],m.id)
+  return row
  }))
+ list.scrollTop=position
 }
 function attendanceButton(x,y,w){
  const ready=save.claimDay!==clock.day
@@ -673,7 +735,7 @@ async function sync(){
  reconcile(next,now)
  received=now
  ;({bonus,notice,page,region,save,stage,units,mana,cd,time,count,home,away,win}=next)
- if(!next.partial){clock=next.clock;payout=next.payout;if(missionBox.open)renderMissions();if(!a&&hub.open&&hub.dataset.mode==='book')book()}
+ if(!next.partial){clock=next.clock;clockOffset=(clock.now||Date.now())-Date.now();payout=next.payout;if(missionBox.open)renderMissions();if(!a&&hub.open&&hub.dataset.mode==='book')book()}
  if(page!=='deck'||a==='start')partner=null
  updateBook(a,before)
  if(shop&&buying&&a&&save.purchase>before)showResults()
@@ -697,13 +759,14 @@ async function sync(){
    }catch(err){
    if(err.name!=='AbortError'){
     buying=false;bookBusy=false;failures++
+    if(missionBox.open)renderMissions()
     if(!simulation||performance.now()-received>horizon){connected=false;queue=[]}
    }
  }
  poll=null
  pending=false
  // Let the database sleep while menus are idle. Refresh attendance at midnight KST.
- const midnight=86400000-(Date.now()+9*3600000)%86400000+1000
+ const midnight=86400000-(Date.now()+clockOffset+9*3600000)%86400000+1000
  if(queue.length||!document.hidden)
   timer=setTimeout(sync,queue.length?0:!connected?Math.min(60000,500*2**Math.min(7,failures)):page==='fight'?1000:midnight)
 }
@@ -1007,7 +1070,7 @@ worldTools.id='worldTools'
 worldTools.hidden=true
 const worldMenu=[
  ['magic','소환소',openShop],
- ['tasks','일일 미션',openMissions],
+ ['tasks','미션',openMissions],
  ['book','도감',()=>catalog=true],
  ['user','프로필·친구',()=>community()]
 ]
