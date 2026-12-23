@@ -10,7 +10,7 @@ const names=['토리','포포','바오','삐유','루비'],roles=['근접','원�
  91,104,114,103,134,60,57,86,66,55,
  88,105,92,48,53,97,116,83,107,109,
  96,112,40,73
-].map(v=>84+Math.round((v-36)*20/110)),ink='#243253',teal='#087969',red='#bf4267',gold='#ffdf86'
+].map(v=>84+Math.round((v-36)*20/110)),ink='#304d39',teal='#087969',red='#bf4267',gold='#ffdf86'
 
 const leftBase=100,rightBase=1180,laneLength=rightBase-leftBase
 const code=n=>Math.floor(n/13)+1+'-'+(n%13+1), mode=n=>n%2?'섬멸전':'파괴전', total=n=>8+Math.floor(n/13)+n%3, reward=n=>80+5*n
@@ -45,7 +45,8 @@ const boss=n=>n<0||n>=78?-1:finalStage(n)?finals[Math.floor(n/13)]:(n+1)%5===0?1
 const food=[100,300,800],fruit=['새싹','열매','별사탕']
 const need=lv=>100+lv*20
 const unlock=[1,1,1,1,2,4,6,8]
-const accountLevel=s=>1+Math.floor(s.accountXP/100)
+const accountLevel=s=>1+Math.floor((s.accountXP??0)/100)
+const manaCap=s=>Math.min(50,30+(accountLevel(s)-1))
 const capacity=s=>unlock.filter(n=>accountLevel(s)>=n).length
 const abilities=`도약킥:dash 빙판질주:ice 대나무방벽:guard 봄날의노래:heal 여우불:fire
 냥냥펀치:double 충직한호위:guard 도토리포격:blast 숲의화살:pierce 양털담요:heal
@@ -109,7 +110,7 @@ const effects={
  aegis:'아군 전체에 30% 피해 감소 부여'}
 for(let i=0;i<names.length;i++){
  const r=rank(i)
- cost[i]=[6,9,12,16,20,32][r]+i%4
+ cost[i]=[6,9,12,16,20,27][r]+i%4
  if(i<5){if(i===4)range[i]=190;continue}
  hp[i]=[135,190,265,345,445,730][r]+(tank(i)?70:0)
  power[i]=[24,33,43,55,68,110][r]
@@ -119,4 +120,4 @@ for(let i=0;i<names.length;i++){
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]
-if(typeof module!=='undefined')module.exports={collectionGoals,ticketPrice,affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}
+if(typeof module!=='undefined')module.exports={collectionGoals,ticketPrice,affinity,missions,elements,elementIds,typeName,leftBase,rightBase,laneLength,food,need,capacity,accountLevel,manaCap,finalStage,sortedIds,kind,support,effects,stats,strength,names,cost,hp,power,speed,range,rank,boss,total,reward}

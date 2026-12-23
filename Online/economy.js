@@ -63,16 +63,15 @@ function grant(s,i){
  else s.owned.push(i)
  return {i,duplicate}
 }
-function collect(s,action,v){
+function collect(s,action,v,rng=randomInt){
  if(action==='collect'){
   const goal=collectionGoals.find(([n])=>n===v)
   if(!goal||s.owned.length<v||s.collection.includes(v))return
   s.collection.push(v);s.diamonds+=goal[1]
  }else if(action==='voucher'&&v===s.purchase&&s.diamonds>=ticketPrice){
   s.diamonds-=ticketPrice;s.exchangeTickets++;s.purchase++
- }else if(action?.startsWith('redeem-')&&s.exchangeTickets>0&&v===s.purchase){
-  const id=Number(action.slice(7))
-  if(!pools[5].includes(id))return
+ }else if(action==='redeem'&&s.exchangeTickets>0&&v===s.purchase){
+  const id=pools[5][rng(pools[5].length)]
   s.exchangeTickets--;s.purchase++;s.lastFusion=false
   s.lastDraw=[grant(s,id)]
  }

@@ -38,7 +38,7 @@ test('all 20 boss stages send the guard first, warn, then spawn one boss',()=>{
   const play=engine({open:stage,lv:[],g:0,out:4})
   play('deck',stage,0)
   let b=structuredClone(play('start',0,0))
-  const guards=4+Math.floor(stage/26)
+  const guards=stage%2?require('./public/data').total(stage)-1:4+Math.floor(stage/26)
   let warning,arrived
   for(let j=0;j<1000;j++){
    b.home=100000
@@ -80,7 +80,7 @@ test('one summon per type survives death and restore only in elimination',()=>{
   play('deck',stage,0)
   play('start',0,0)
   const b=play('summon',0,0)
-  b.units[0].h=0
+  b.units.find(u=>u.d>0).h=0
   const state=structuredClone(play('',0,2500))
   const restored=engine(state.save,state)
   const next=restored('summon',0,0)
@@ -88,7 +88,7 @@ test('one summon per type survives death and restore only in elimination',()=>{
   assert.equal(restored('summon',1,0).units.some(u=>u.d>0&&u.i===1),true)
   restored('deck',stage,0)
   restored('start',0,0)
-  assert.equal(restored('summon',0,0).units.length,1)
+  assert.equal(restored('summon',0,0).units.filter(u=>u.d>0).length,1)
  }
 })
 test('movement spread and ranged attack boundary',()=>{
@@ -120,4 +120,42 @@ test('elimination has no bases or mana and reserves keep the battle alive',()=>{
  b=play('',0,24020)
  assert.equal(b.page,'result')
  assert.equal(b.win,false)
+})
+test('mana follows account XP, caps at 50 and supports every starter draw',()=>{
+ const {manaCap,cost}=require('./public/data')
+ assert.equal(Math.max(...cost),30)
+ for(const [accountXP,expected] of [[0,30],[99,30],[100,31],[900,39],[1900,49],[2000,50],[3000,50]]){
+  const [,b]=start()
+  b.save.accountXP=accountXP
+  b.save.lv[0]=29
+  assert.equal(manaCap(b.save),expected)
+  b.mana=expected-.01
+  tick(b)
+  assert.equal(b.mana,expected)
+  b.mana=50
+  const restored=engine(b.save,b)('',0,0)
+  assert.equal(restored.mana,expected)
+ }
+})
+test('all 39 elimination stages deploy the whole formation at time zero without repeat spawns',()=>{
+ const {total,boss}=require('./public/data')
+ for(let stage=1;stage<78;stage+=2){
+  const play=engine({open:stage,lv:[],g:0})
+  play('deck',stage,0)
+  const b=structuredClone(play('start',0,0))
+  const expected=total(stage)-Number(boss(stage)>=0)
+  assert.equal(b.time,0)
+  assert.equal(b.count,expected)
+  assert.equal(b.units.length,expected)
+  assert(b.units.every(u=>u.d<0&&!u.chief))
+  assert.equal(new Set(b.units.map(u=>u.x)).size,expected)
+  const restored=engine(b.save,b)
+  restored('',0,0)
+  const later=restored('',0,5000)
+  assert.equal(later.count,total(stage))
+  assert.equal(later.units.length,total(stage))
+  assert.equal(later.units.filter(u=>u.chief).length,Number(boss(stage)>=0))
+  for(const u of later.units)u.h=0
+  assert.equal(restored('',0,5020).win,true)
+ }
 })

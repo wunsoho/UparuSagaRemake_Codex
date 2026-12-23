@@ -101,17 +101,13 @@ function book(){
  const wallet=section('div','',content,'friend')
  section('b','◆ '+save.diamonds+' 다이아',wallet)
  section('b','전설 교환권 '+save.exchangeTickets+'장',wallet)
- section('small','전설 교환권 한 장으로 원하는 6성 한 마리를 선택해요. 중복 선택 시 전용 조각 1개를 받아요.')
+ section('small','전설 교환권 1장으로 모든 6성 중 한 마리를 같은 확률로 뽑아요. 중복이면 전용 조각 1개를 받아요.')
  choice(content,'◆ '+ticketPrice+'  →  전설 교환권 1장',()=>{
   if(confirm(ticketPrice+' 다이아로 전설 교환권 한 장을 구매할까요?'))bookAction('voucher',save.purchase)
  },save.diamonds<ticketPrice||bookBusy)
- if(save.exchangeTickets){
-  const list=section('div','',content,'legends')
-  for(const i of sortedIds.filter(i=>rank(i)===5)){
-   const b=choice(list,'',()=>{if(confirm(names[i]+(save.owned.includes(i)?' 조각 1개':' 한 마리')+'로 교환할까요?'))bookAction('redeem-'+i,save.purchase)})
-   avatar(b,i);section('span',names[i]+(save.owned.includes(i)?' · 보유':''),b)
-  }
- }
+ if(save.exchangeTickets)choice(content,'6성 랜덤 소환 × 1',()=>{
+  if(confirm('전설 교환권 1장을 사용해 6성 한 마리를 무작위로 소환할까요?'))bookAction('redeem',save.purchase)
+ },bookBusy)
  section('h3','수집 기록   '+save.owned.length+' / 200')
  for(const [n,amount] of collectionGoals){
   const row=section('div','',content,'friend')
@@ -121,9 +117,32 @@ function book(){
  }
 }
 function updateBook(a,before){
- if(!bookBusy||!(a==='collect'||a==='voucher'||a.startsWith('redeem-')))return
+ if(!bookBusy||!(a==='collect'||a==='voucher'||a==='redeem'))return
  bookBusy=false
- if(a.startsWith('redeem-')&&save.purchase>before){
+ if(a==='redeem'&&save.purchase>before){
   hub.close();catalog=false;openShop();showResults()
  }else if(hub.open&&hub.dataset.mode==='book')book()
+}
+
+function elementGuide(){
+ showHub('속성 설명','elements')
+ section('p','내 캐릭터가 공격할 때의 피해 변화예요.')
+ const table=section('table')
+ const head=table.createTHead().insertRow()
+ for(const label of ['내 속성','피해 +20%','피해 −10%'])section('th',label,head)
+ const rows=table.createTBody()
+ elements.forEach((_,id)=>{
+  const row=rows.insertRow()
+  const attacker=elementIds.indexOf(id)
+  const target=multiplier=>elements.findIndex((_,other)=>affinity(attacker,elementIds.indexOf(other))===multiplier)
+  for(const idx of [id,target(1.2),target(.9)]){
+   const cell=row.insertCell()
+   if(idx<0){cell.textContent='없음';continue}
+   const icon=section('canvas','',cell)
+   icon.width=icon.height=64
+   emblem(icon.getContext('2d'),idx,32,32,32)
+   section('span',elements[idx],cell)
+  }
+ })
+ section('small','빛과 어둠은 서로에게 20% 더 큰 피해를 줘요. 같은 속성이나 표에 없는 조합은 기본 피해를 줘요.')
 }
