@@ -3,15 +3,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid #6ee9ff;outline-offset:3px}
 button:enabled{transition:transform .12s,filter .12s,box-shadow .12s}
 #hub button,dialog button,#mobilePad .actions:not(.cards) button,#mobileTop .guide,nav button{
- --face:#fff6d2;--base:#ffda82;--lip:#b66830;--edge:#824724;--text:#633714;
+ --face:#fffdf1;--base:#ffe6ab;--lip:#d89850;--edge:#ae743e;--text:#613b28;
  background:linear-gradient(180deg,#ffffff70,transparent 45%),linear-gradient(var(--face),var(--base));
- color:var(--text);border:1px solid var(--edge);border-radius:13px;font-weight:850;
- box-shadow:inset 0 0 0 2px #fff9d999,inset 0 3px 0 #fff9,0 3px var(--lip),0 4px var(--edge),0 6px 7px #44251933;
+ color:var(--text);border:1px solid var(--edge);border-radius:99px;font-weight:400;
+ box-shadow:inset 0 2px #fffa,0 3px var(--lip),0 5px 6px #44251936;
  text-shadow:0 1px #fff7;letter-spacing:-.035em;white-space:nowrap
 }
 #hub button.summon,#hub .ready button,#hub form button,#mobilePad .actions:not(.cards) .primary,
 dialog button[type=submit],nav button[aria-pressed=true],#tasks button:enabled{
- --face:#79e6a9;--base:#2eb680;--lip:#148162;--edge:#115943;--text:#103e35
+ --face:#36c9a0;--base:#068571;--lip:#006254;--edge:#165b47;--text:#fffbe0;text-shadow:0 1px 2px #154535
 }
 #hub button:disabled,dialog button:disabled:not(#tasks button),#mobilePad .actions:not(.cards) button:disabled{
  color:#5d645a;background:#dadbc9;border-color:#a6a68f;box-shadow:inset 0 2px #fff7,0 2px #929581;cursor:default
@@ -19,11 +19,7 @@ dialog button[type=submit],nav button[aria-pressed=true],#tasks button:enabled{
 #hub button:enabled:active,dialog button:enabled:active,#mobilePad .actions:not(.cards) button:active,nav button:active{
  transform:translateY(3px);box-shadow:inset 0 2px 4px #53281133,0 1px var(--edge);filter:brightness(.98)
 }
-#worldTools canvas{background:linear-gradient(145deg,#fffde3,#ffdc84);border:1px solid #71401d;box-shadow:inset 0 0 0 2px #fff5c2,0 2px #cc8340,0 4px 5px #15261288;border-radius:35%}
-#worldTools button:nth-child(1) canvas{background:linear-gradient(#fff2ff,#dcabff)}
-#worldTools button:nth-child(3) canvas{background:linear-gradient(#efffd4,#95e8a8)}
-#worldTools button:nth-child(4) canvas{background:linear-gradient(#ecfdff,#9ad8fd)}
-#worldTools button:active canvas{transform:translateY(1px);box-shadow:inset 0 2px 3px #431c2033}
+#worldTools button:nth-child(n) canvas{border:0;background:none;box-shadow:none;filter:drop-shadow(0 2px 1px #132a26);width:2.65em;height:2.65em;border-radius:0}
 #worldTools button{letter-spacing:-.04em;text-shadow:0 2px #1e4333}
 nav button{border-radius:1.1cqw;box-shadow:inset 0 0 0 .13cqw #fff9,0 .16cqw var(--lip)}
 #grid button{border-radius:1.4cqw;border-color:#b3d39977;box-shadow:inset 0 .22cqw #ffffff15,0 .2cqw #143b30}
@@ -103,3 +99,21 @@ dialog input{background:#fffbed;border:1px solid #c29c68;box-shadow:inset 0 2px 
  dialog[open]{animation:unfold .19s ease-out}
  @keyframes unfold{from{opacity:.35;transform:translateY(6px) scale(.985)}}
 }
+
+@font-face{font-family:Jua;src:url('/Jua.woff2') format('woff2');font-display:swap;font-weight:100 900}
+#mobileTop,#mobilePad,#worldTools button,#hub button,dialog button,dialog h2,nav button,#grid button,#mobilePad button,#mobileTop button{
+ font-family:Jua,system-ui,sans-serif;font-weight:400;letter-spacing:0
+}
+#hub header .headingBadge,.headingBadge{width:36px;height:36px;vertical-align:middle;filter:drop-shadow(0 2px 1px #16312755)}
+dialog:not(#hub) .headingBadge{float:left;margin-right:10px}
+#hub header h2{margin-right:auto}
+#hub[data-mode=book] h2:before{content:none}
+#hub .milestone button,nav button{border-radius:24px}
+#grid button{background:radial-gradient(ellipse at 50% 32%,#608f74,#214a40 80%);border-color:#b3e7ae55}
+#grid button.active{background:radial-gradient(ellipse at 50% 32%,#86ac56,#215a46 80%)}
+#mobileTop{background:linear-gradient(#427b5af7,#20503df7)}
+body.intro #mobileTop{background:none;border:none;box-shadow:none}
+body.intro #mobileTop small{background:#185844;color:#fff4b1;border:2px solid #ffdf89;border-radius:2em;padding:.25em 1em}
+body.intro #mobileTop strong{color:#fff4b1;paint-order:stroke fill;-webkit-text-stroke:.12em #185844;text-shadow:0 .09em #185844;filter:drop-shadow(0 2px #fff7cd)}
+#mobilePad .actions:not(.cards) button canvas{width:1.45em;height:1.45em;vertical-align:middle}
+#mobilePad .cards button{background:radial-gradient(ellipse at 50% 32%,#648957,#184735 80%);border:1px solid #ffde91}

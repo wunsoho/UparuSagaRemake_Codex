@@ -17,6 +17,9 @@ function avatar(parent,i){
 }
 function showHub(title,mode){
  hub.dataset.mode=mode
+ const badge=hub.querySelector(".headingBadge")
+ badge.getContext("2d").clearRect(0,0,badge.width,badge.height)
+ decorateBadge(badge,mode==="social"?"user":mode==="elements"?"leaf":"book")
  document.getElementById('hubTitle').textContent=title
  content.replaceChildren()
  if(!hub.open)hub.showModal()
