@@ -60,8 +60,9 @@ function tick(b){
  const {stage,units,save,cd}=b
  let {time,mana,next,count,home,away}=b
  const elimination=stage%2===1
- time+=.02
- if(!elimination)mana=Math.min(manaCap(save),mana+.065*(save.leader%3===2?1.15:1))
+ const seconds=.02
+ time+=seconds
+ if(!elimination)mana=Math.min(manaCap(save),Math.round((mana+seconds*2*(save.leader%3===2?1.15:1))*1000)/1000)
  for(const i of save.deck)if(cd[i]>0)cd[i]=Math.max(0,cd[i]-.02)
  const bossId=boss(stage)
  if(time>=next&&(stage%2===0||count<total(stage))){

@@ -182,14 +182,14 @@ test('launch clears the previous screen before combat advances and keeps permane
 })
 
 test('destruction mana starts at 20, regenerates per battle second and respects the level cap',()=>{
- for(const [leader,rate] of [[0,3.25],[2,3.7375]]){
+ for(const [leader,rate] of [[0,2],[2,2.3]]){
   const [,b]=start()
   assert.equal(b.mana,20)
   b.save.leader=leader
   b.next=100
   for(let i=0;i<50;i++)tick(b)
   assert(Math.abs(b.mana-20-rate)<1e-8)
-  for(let i=0;i<150;i++)tick(b)
+  for(let i=0;i<200;i++)tick(b)
   assert.equal(b.mana,30)
  }
 })

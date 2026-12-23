@@ -13,6 +13,8 @@ for(let n=0;n<78;n++){
  if(n===39)act("slot6",20)
  if(n===52)act("slot7",23)
  for(let r=0;r<15;r++)for(let i of save.deck)if(save.lv[i]==r)act('upgrade',i)
+ for(let item=0;item<3;item++)if(save.food[item])act('feed'+item,n%4)
+ act('leader',n%2?0:2)
  let b=act('start'),k=0
  while(b.page=='fight'&&b.time<180){
  t+=100
@@ -39,13 +41,14 @@ act('draw',save.purchase)
 assert.equal(save.tickets,20)
 act('slot0',29)
 assert.equal(save.deck[0],29)
+act('leader',1)
 act('start')
 let b=act('summon',29)
 assert.equal(b.units.length,0)
 for(let j=0;j<23;j++){t+=500;b=act()}
-assert.equal(b.mana,49)
+assert.equal(b.mana,43)
 b=act('summon',29)
-assert.equal(b.mana,21)
+assert.equal(b.mana,15)
 const state=JSON.parse(JSON.stringify(b))
 const restored=engine(state.save,state)
 assert.deepEqual(restored('',0,0).units,state.units)
