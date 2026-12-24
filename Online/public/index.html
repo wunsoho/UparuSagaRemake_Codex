@@ -636,11 +636,16 @@ function summonShop(){
  btn('일반 소환권 사용  × '+save.normalTickets,457,635,365,()=>purchase('ticket'),teal,save.normalTickets>0&&!buying)
 }
 
-const combat=createCombat({isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
+const combat=createCombat({signaturesById,remedies,isElimination,manaCap,affinity,leftBase,rightBase,kind,support,stats,strength,cost,speed,range,rank,boss,total,finalStage})
 let simulation=null,stamp=0,displayTime=0,received=0,poll=null
 const horizon=4000
 // Use the server's exact combat rules, but never grant rewards on the client.
+const fallen=new Map()
+function markFall(u){
+ if(!reduced.matches&&!fallen.has(u.uid))fallen.set(u.uid,{i:u.i,x:u.shown??u.x,d:u.d,row:u.row,chief:u.chief,at:performance.now()})
+}
 function stepLocal(b,now){
+ b.onFall=markFall
  for(const u of b.units){
   u.prev=u.x
   u.oldWait=u.wait
@@ -650,14 +655,18 @@ function stepLocal(b,now){
  for(const u of b.units){
   u.velocity=Math.abs(u.x-(u.prev??u.x))*50
   if(u.wait>u.oldWait&&u.aim!=null)u.fxStart=now
-  if(u.hit>u.oldHit)u.flash=now+125
+  if(u.hit>u.oldHit)u.flash=now+195
  }
 }
 function reconcile(b,now){
  if(b.page!=='fight'){simulation=null;displayTime=b.time||0;return}
  const continuing=simulation&&simulation.stage===b.stage&&b.time>=simulation.serverTime
  const previous=new Map()
- if(continuing)for(const u of simulation.units)previous.set(u.uid,u)
+ if(continuing){
+  for(const u of simulation.units)previous.set(u.uid,u)
+  const remaining=new Set(b.units.map(u=>u.uid))
+  for(const u of simulation.units)if(!remaining.has(u.uid)&&u.uid<=b.serial)markFall(u)
+ }else fallen.clear()
  b.serverTime=b.time
  // Replay late snapshots up to the displayed tick instead of rewinding the screen.
  if(continuing){
@@ -677,10 +686,10 @@ function reconcile(b,now){
   u.offset=(old.shown??old.x)-target
   u.shown=old.shown
   u.sounded=old.sounded
-  if(old.fxStart!=null&&now-old.fxStart<650)u.fxStart=old.fxStart
+  if(old.fxStart!=null&&now-old.fxStart<motion[u.i].duration)u.fxStart=old.fxStart
   else if(u.aim!=null&&u.wait>old.wait+.1)u.fxStart=now
   if(old.flash>now)u.flash=old.flash
-  else if(u.hit>old.hit)u.flash=now+125
+  else if(u.hit>old.hit)u.flash=now+195
  }
  stamp=now
  simulation=b
@@ -1237,20 +1246,6 @@ function btn(t,x,y,w,f,col=teal,enabled=true){
 }
 const tapCanvas=e=>{const {x,y}=gamePoint(e),b=buttons.find(a=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h);if(b){soundtrack.play('tap');b.f()}}
 function bar(x,y,w,v,color){box(x,y,w,16,ink,8);if(v>0)box(x+3,y+3,(w-6)*v,10,color,5)}
-const sprites=new Map()
-function sprite(u,size){
- const key=u.chief?200+u.i:u.d>0?u.i:600+u.i
- if(!sprites.has(key)){
-  if(sprites.size>=96)sprites.delete(sprites.keys().next().value)
-  const tile=document.createElement('canvas')
-  tile.width=tile.height=size
-  const ctx=tile.getContext('2d')
-  if(u.d<0){ctx.translate(size,0);ctx.scale(-1,1)}
-  animal(u.i,size/2,size,size,ctx)
-  sprites.set(key,tile)
- }
- return sprites.get(key)
-}
 const layer=document.createElement('canvas')
 layer.width=1280;layer.height=720
 let lastSnapshot,controls=[],hudStamp=0
@@ -1359,76 +1354,6 @@ const walks={
  prance:[.60,.44,.115,.046],scurry:[.36,.48,.056,.024],scuttle:[.33,.52,.045,.014],
  crawl:[.36,.62,.039,.012]
 }
-const feetCache=new Map()
-const gaitFrames=32
-// Read the silhouette once. Locate the gap between feet and each sole, mirrored for enemies.
-function legRig(base,u){
- const n=base.width,top=Math.floor(n*.62),h=n-top
- const source=base.getContext('2d').getImageData(0,top,n,h)
- const bottom=new Uint16Array(n)
- for(let x=0;x<n;x++)for(let y=h-1;y>=0;y--){
-  if(source.data[(y*n+x)*4+3]>90){bottom[x]=y+1;break}
- }
- const split=[.46,.48,.43,.49,.47][u.i]??.5
- const center=(u.d<0?1-split:split)*n
- let cut=Math.round(center),score=Infinity
- for(let x=Math.floor(center-.12*n);x<center+.12*n;x++){
-  const s=bottom[x]+.45*Math.abs(x-center)
-  if(s<score){score=s;cut=x}
- }
- const soles=[Math.max(...bottom.slice(0,cut)),Math.max(...bottom.slice(cut))]
- const mix=new Float32Array(n)
- for(let x=0;x<n;x++){
-  const t=Math.min(1,Math.max(0,.5+(x-cut)/(n*.44)))
-  mix[x]=t*t*(3-2*t)
- }
- if(feetCache.size>=24)feetCache.delete(feetCache.keys().next().value)
- const rig={source,top,mix,soles,frames:[]}
- feetCache.set(base,rig)
- return rig
-}
-function strideFrame(base,u,step){
- const {source,top,mix,soles,frames}=feetCache.get(base)||legRig(base,u)
- if(frames[step])return frames[step]
- const n=base.width,h=n-top,m=motion[u.i]
- const [length,stance,clearance,bob]=walks[m.gait]
- const f=step/gaitFrames
- const shift=Math.sin(f*2*Math.PI)**2*bob*n
- const frame=document.createElement('canvas')
- frame.width=frame.height=n
- const ctx=frame.getContext('2d')
- // A unified lower-body skin blends the two ankle tracks into the hip.
- // No rectangular cutouts or stationary duplicate feet at the centre seam.
- const pixels=ctx.createImageData(n,h),src=source.data,out=pixels.data
- const tracks=soles.map((sole,j)=>{
-  const t=(f+(u.d>0?j:1-j)*.5)%1
-  const swing=Math.max(0,(t-stance)/(1-stance))
-  // Roll out at the toe instead of stretching a short leg beyond its reach.
-  const path=length*m.stride*(stance*.5-t+swing*swing*(3-2*swing))
-  const forward=.115*n*Math.tanh(path/.115)
-  return {dx:u.d*forward,dy:Math.min(n*.055,h-sole-1)-n*clearance*Math.sin(Math.PI*swing)**2}
- })
- const bodyDrop=bob*n-shift
- ctx.drawImage(base,0,0,n,top+3,0,bodyDrop,n,top+3)
- for(let y=0;y<h;y++){
-  const v=Math.min(1,Math.max(0,(y-bodyDrop)/(h*.89)))
-  const w=v*v*(3-2*v)
-  for(let x=0;x<n;x++){
-   const b=mix[x],a=1-b
-   const sx=x-w*(a*tracks[0].dx+b*tracks[1].dx)
-   const sy=y-bodyDrop*(1-w)-w*(a*tracks[0].dy+b*tracks[1].dy)
-   if(sx<0||sx>=n-1||sy<0||sy>=h)continue
-   const ix=sx|0,iy=Math.min(h-2,sy|0),fx=sx-ix,fy=Math.min(1,sy-iy)
-   const at=(iy*n+ix)*4,dst=(y*n+x)*4
-   for(let k=0;k<4;k++){
-    const p=at+k,q=p+n*4
-    out[dst+k]=(src[p]*(1-fx)+src[p+4]*fx)*(1-fy)+(src[q]*(1-fx)+src[q+4]*fx)*fy
-   }
-  }
- }
- ctx.putImageData(pixels,0,top,0,Math.ceil(bodyDrop),n,h)
- return frames[step]=frame
-}
 function pose(u,clock,phase,hit){
  const m=motion[u.i],g=m.gait
  const t=clock*m.rate+(u.uid||0)*2.4+u.i*.77
@@ -1439,7 +1364,7 @@ function pose(u,clock,phase,hit){
  const travel=(u.shown??u.x??0)*u.d
  const cycle=travel/stride+(u.uid||0)*.37
  const f=cycle-Math.floor(cycle),a=f*Math.PI*2
- let rise=0,lean=0,reach=0,step=-1,dust=0
+ let rise=0,lean=0,reach=0,dust=0
  if(air){
   const glide=g==='glide',flap=g==='flutter'
   const pulse=t*(glide?.29:flap?1.32:.51)
@@ -1450,7 +1375,6 @@ function pose(u,clock,phase,hit){
   lean=-.085*Math.cos(t*.53)
  }else if(!walk)rise=.9*Math.sin(t*.46)
  else if(walks[g]){
-  step=Math.round(f*gaitFrames)%gaitFrames
   if(['stomp','heavy','sprint','gallop','charge'].includes(g))dust=Math.max(0,1-(f*2%1)*4)
  }else if(g==='hop'||g==='pounce'||g==='swing'){
   const jump=Math.min(1,Math.max(0,(f-.13)/.72))
@@ -1474,29 +1398,9 @@ function pose(u,clock,phase,hit){
    case 'flutter':reach=4*Math.cos(t*.72);rise+=3*Math.sin(t*1.6);break
   }
  }
- if(reduced.matches){step=-1;dust=0}
- if(phase<1){
-  const swing=Math.sin(phase*Math.PI),wind=Math.sin(phase*2*Math.PI)
-  const thrust=phase<.22?-6*Math.sin(phase/.22*Math.PI):Math.sin((phase-.22)/.78*Math.PI)
-  switch(u.heal?'heal':kind(u.i)){
-   case 'dash':reach=26*thrust;rise+=18*swing;lean-=.32*wind;break
-   case 'double':reach=19*Math.abs(wind);lean+=.25*wind;break
-   case 'guard':case 'thorn':case 'aegis':rise-=8*swing;lean+=.15*swing;reach=5*swing;break
-   case 'chorus':case 'heal':rise+=17*swing;lean-=.18*swing;break
-   case 'fire':case 'bolt':case 'ice':case 'pierce':case 'blast':case 'poison':
-    rise+=6*wind;reach-=11*swing;lean-=.22*wind;break
-   case 'wave':case 'stun':rise+=14*wind;lean-=.25*wind;break
-   default:reach=16*thrust;lean+=.18*swing
-  }
-  const strike=Math.sin(Math.PI*Math.pow(phase,.78))**3
-  if(air){rise-=26*strike;reach+=19*strike;lean+=.21*wind}
-  else if(g==='stomp'||g==='trudge'){rise+=22*wind;reach+=7*strike}
-  else if(g==='sprint'||g==='stalk'||g==='bound'){reach+=26*strike;rise+=9*swing}
-  else if(g==='pounce'||g==='breach'){rise+=25*swing;lean-=.22*wind}
-  else if(g==='slither'||g==='peck'){reach+=22*strike;lean+=.19*strike}
- }
+ if(reduced.matches)dust=0
  const scale=reduced.matches?.2:m.stride
- return {step,dust,lift:rise*scale,angle:(lean-.18*hit)*scale*u.d,offset:(reach-9*hit)*scale*u.d}
+ return {cycle:f,dust,lift:rise*scale,angle:(lean-.18*hit)*scale*u.d,offset:(reach-9*hit)*scale*u.d}
 }
 function trail(color,width,...points){
  c.beginPath();c.strokeStyle=color;c.lineWidth=width
@@ -1594,12 +1498,12 @@ function bossScene(u,x,y,phase,ground,front){
  c.restore()
 }
 
-function attackFX(u,x,y,p,size){
- if(!u.heal&&p>=.47&&p<.75&&u.sounded!==u.fxStart){
+function attackFX(u,x,y,p,size,basic=false){
+ if(!u.heal&&p>=.51&&p<.75&&u.sounded!==u.fxStart){
   u.sounded=u.fxStart
   soundtrack.play('hit',u.i)
  }
- if(!reduced.matches)spellFX(u,x,y,p,size,425)
+ if(!reduced.matches)spellFX(u,x,y,p,size,425,basic)
 }
 // World coordinates are independent of CSS size and device pixel ratio.
 const route={region:-1,x:0,v:0,t:0,drag:null}
@@ -1859,15 +1763,24 @@ function draw(){
  drawHud()
  const now=performance.now(),playing=page==='fight'
  const strikes=[]
+ if(playing)for(const [key,u] of fallen){
+  const p=(now-u.at)/530
+  if(p>=1){fallen.delete(key);continue}
+  forms.draw(u.i,5,p,u.x,461+u.row*20,u.chief?175:bodySizes[u.i],u.d)
+ }
  for(const u of units){
  const size=u.chief?175:bodySizes[u.i]
  if(!playing||u.shown==null)u.shown=u.x
+ const basic=!u.heal&&(support(u.i)&&kind(u.i)!=='aegis'||u.aim===leftBase||u.aim===rightBase||
+   kind(u.i)==='stun'&&u.strikes%3!==0||kind(u.i)==='dash'&&u.strikes>1)
+ // Keep third-hit skill cues when alternating ranged attacks.
+ const physical=basic||(!u.heal&&!u.chief&&u.strikes>0&&u.strikes%2===0&&kind(u.i)!=='stun')
  const phase=playing&&u.fxStart!=null?(now-u.fxStart)/motion[u.i].duration:1
- const hit=playing&&u.flash>now?(u.flash-now)/125:0
+ const hit=playing&&u.flash>now?(u.flash-now)/195:0
  const ground=461+u.row*20
- const {step,dust,lift,offset,angle}=pose(u,displayTime,phase,hit)
+ const {cycle,dust,lift,offset,angle}=pose(u,displayTime,phase,hit)
  let x=u.shown+offset,y=ground-lift
- if(phase<1&&!reduced.matches&&!u.chief&&!ranged(u.i)&&!support(u.i))x+=u.d*strikeTiming(phase)*Math.min(size*.22,Math.abs(u.aim-u.shown)*.34)
+ if(phase<1&&!reduced.matches&&!u.chief&&!ranged(u.i)&&!support(u.i))x+=u.d*(physical?forms.approach(u.i,phase):strikeTiming(phase))*Math.min(size*.22,Math.abs(u.aim-u.shown)*.34)
  if(u.chief&&playing&&!reduced.matches){
   const entry=Math.max(0,1-(displayTime-(u.arrived??-2))/.65)
   y-=84*entry*entry
@@ -1888,8 +1801,6 @@ function draw(){
   box(px-8*u.d,ground-12-(1-dust)*14,5,4,'#fff5dd',3)
   c.globalAlpha=1
  }
- const base=sprite(u,size)
- const tile=step>=0&&phase>=1&&!hit?strideFrame(base,u,step):base
  const beat=displayTime*motion[u.i].rate+u.uid
  if(!reduced.matches&&playing&&u.velocity>0&&['swim','breach','slide'].includes(motion[u.i].gait)){
   c.save();c.strokeStyle='#a2f4ff';c.lineWidth=1.6
@@ -1900,22 +1811,27 @@ function draw(){
   c.restore()
  }
  if(hit)c.globalAlpha=1-hit*.52
- c.save();c.translate(x,y-size/2);c.rotate(angle)
- c.drawImage(tile,-tile.width/2,-tile.height/2);c.restore()
- if(!reduced.matches)forms.wing(c,u.i,x,y,size,u.d,beat,Math.sin(phase*Math.PI))
+ const moving=playing&&u.velocity>0&&!u.stun
+ const action=phase<1?(physical?1:2):hit?4:moving?3:0
+ const progress=phase<1?phase:hit?1-hit:moving?cycle:beat/13
+ forms.draw(u.i,action,progress,x,y,size,u.d,angle)
  if(hit)c.globalAlpha=1
  if(u.assist){box(x-43,y-size-49,86,25,'#19506f');txt('친구 지원',x,y-size-36,16,gold)}
  crest(c,u.i,x-47,y-size-14,14)
  roleBadge(c,u.i,x+47,y-size-14,15)
- bar(x-34,y-size-20,68,u.h/u.max,u.d>0?'#50efcb':'#ff799b');if(u.dot>0||u.slow>0||u.stun>0){
+ bar(x-34,y-size-20,68,u.h/u.max,u.d>0?'#50efcb':'#ff799b');if(u.ward>0)box(x-31,y-size-19,62*Math.min(1,u.ward/u.max),4,'#a4f6ff',2)
+ if(u.dot>0||u.slow>0||u.stun>0||u.weak>0||u.haste>0||u.regen>0){
  box(x-32,y-size-52,64,28,ink)
- txt(u.stun>0?'기절':u.slow>0?'감속':u.dotType==='fire'?'화상':'중독',x,y-size-38,17,gold)
+ txt(u.stun>0?'기절':u.slow>0?'감속':u.dot>0?(u.dotType==='fire'?'화상':'중독'):u.weak>0?'약화':u.haste>0?'가속':'재생',x,y-size-38,17,gold)
  }
  if(u.chief&&playing)bossScene(u,x,y-size*.5,phase,ground,true)
- if(phase<1&&u.aim!=null)strikes.push({u,x,y:y-size*.5,phase,size})
+ if(phase<1&&u.aim!=null){
+  const root=forms.pose(u.i,action,phase)
+  strikes.push({u,x:x+size*u.d*root.dx,y:y-size*(.5+root.lift),phase,size,basic:basic||(physical&&forms.attack(u.i).shot&&u.strikes%3!==0)})
+ }
  }
  if(playing){
-  for(const fx of strikes)attackFX(fx.u,fx.x,fx.y,fx.phase,fx.size)
+  for(const fx of strikes)attackFX(fx.u,fx.x,fx.y,fx.phase,fx.size,fx.basic)
   const chief=units.find(u=>u.chief)
   if(chief)bossEntrance(chief)
  }
@@ -2122,12 +2038,11 @@ function inspect(i){
  if(theater)return showcaseHero(i)
  buttons=[]
  const r=rank(i),l=save.lv[i],{health,attack}=stats(i,l),color=colors[r]
- const effect=effects[kind(i)]
+ const effect=skillInfo(i)
  box(0,0,1280,720,'#243b25cc',0)
  box(164,75,952,630,color,28);box(168,79,944,622,fade(79,622,'#4c835f','#244e40'),25)
  roleBadge(c,i,255,157,21)
  txt(grades[r]+'  ·  '+typeName(i),398,157,26,color)
- btn('속성 설명',710,80,210,elementGuide)
  crest(c,i,255,110,21)
  txt('→',296,110,24,gold)
  emblem(c,favored[elementIds[i]],337,110,19)
@@ -2148,7 +2063,7 @@ function inspect(i){
  box(x,y,220,73,fade(y,73,'#133b36','#255644'),23);txt(label,x+67,y+36,21);txt(value,x+163,y+36,27,gold)
  })
  txt(skill(i)+'  ·  속도 '+speed[i],815,406,24,color)
- txt(effect,815,464,21)
+ txt(effect,815,464,21,'white',465)
  txt('리더  ·  '+auraText(i),380,586,20,gold)
  if(page==='deck'&&save.owned.includes(i)){
  const used=save.deck.includes(i),parts=save.fragments[i]||0
@@ -2252,7 +2167,7 @@ function mobileControls(now){
   const current=Math.min(save.open,77)
   const funds=save.g.toLocaleString()+' G   ·   ◆ '+save.diamonds.toLocaleString()+' 다이아'
   sub.textContent=funds
-  if(['detail','catalog'].includes(overlay)||(!overlay&&page==='deck')){
+  if(overlay==='catalog'||(!overlay&&page==='deck')){
    const guide=document.createElement('button')
    guide.className='guide';guide.textContent='속성 설명';guide.onclick=elementGuide
    mobileTop.append(guide)
@@ -2260,7 +2175,10 @@ function mobileControls(now){
   title.textContent=maps[region]
   if(overlay){
    title.textContent=({detail:names[detail],shop:'별빛 소환소',daily:'출석 보상',catalog:'친구 도감'})[overlay]
-   if(overlay==='detail')for(const [j,label] of ['대기','공격','스킬'].entries())add(label,()=>previewSelect(j))
+   if(overlay==='detail'){
+    actions.style.gridTemplateColumns='repeat(3,1fr)'
+    for(const [j,label] of motionLabels.entries())add(label,()=>previewSelect(j))
+   }
    if(['catalog','shop'].includes(overlay))add('도감 보상 · 전설 교환',book,true)
    if(overlay==='daily'){
     if(save.claimDay===clock.day)add('소환소로 이동',openShop,true)
@@ -2371,7 +2289,7 @@ sync()
 const art=artURLs.map(loadArt)
 Promise.all(art.slice(0,3)).then(()=>frame())
 for(const sheet of art.slice(3))sheet.then(()=>{
- signature='';padKey='';sprites.clear();lastSnapshot=null
+ signature='';padKey='';forms.clear();lastSnapshot=null
  if(reveal)reveal.masks=null
 })
 </script></html>
