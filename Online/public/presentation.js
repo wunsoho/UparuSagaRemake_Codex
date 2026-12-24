@@ -347,7 +347,7 @@ mark('ice jade','M0 -12L6 -1L2 10L-5 4L-6 -3ZM0 -12L-1 1L2 10M-6 -3L-1 1L6 -1','
 mark('antler coral','M-1 10L-2 0L-8 -3L-10 -9L-5 -4L-2 -3L-1 -12L2 -10L1 0L5 -2L8 -8L8 0L2 4L2 10Z','#efb869')
 mark('drop','M0 -11Q-14 6 0 9Q14 6 0 -11','#56dfff')
 mark('soul','M-8 6Q-12 -7 0 -5Q6 -4 8 -11Q11 4 -3 9Q3 4 0 0Q-7 -3 -8 6','#e38fff')
-mark('crown','M-8 7L-11 -6L-4 -1L0 -10L4 -1L11 -6L8 7ZM-7 3H7','#ffbc31')
+
 mark('wood','M-8 -8L5 -9Q13 -5 7 9L-7 8Q-12 0 -8 -8M-7 1H6','#ba7341')
 mark('stone mud sand','M-9 2L-5 -7L3 -9L9 -1L6 6L-5 8ZM-5 -7L1 -2L9 -1L1 -2L-5 8','#d79557')
 mark('hoof','M-9 -9L-4 -9V3Q0 8 4 3V-9H9V4Q0 16 -9 4Z','#ffa566')
@@ -364,6 +364,15 @@ mark('maple','M0 11L-1 5L-10 3L-7 0L-10 -6L-3 -3L0 -11L3 -3L10 -6L7 0L10 3L1 5Z'
 mark('butterfly','M0 2Q-13 -17 -10 -2L-6 2Q-11 12 0 4Q11 12 6 2L10 -2Q13 -17 0 2','#fb91ff')
 function wildFX(i,p,dx,dy,heal,large){
  const {motif,path}=signaturesById[i]
+ if(i===26){
+  const hit=unitInterval((p-.51)/.34)
+  if(hit>0&&hit<1){
+   c.save();c.globalAlpha*=1-hit
+   for(const sign of [-1,1])discharge(dx,dy,dx+sign*84*Math.sqrt(hit),dy+31,1,p*27,'#ffb518')
+   c.restore()
+  }
+  return
+ }
  const {outline,tint}=wildMarks[motif]
  const hue=motif==='bubble'?'#7eeaff':motif==='clock'?'#aa99ff':tint
  const q=unitInterval((p-.21)/.44),impact=unitInterval((p-.48)/.52)
@@ -404,9 +413,6 @@ function wildFX(i,p,dx,dy,heal,large){
    const f=(p*1.6+j*.2)%1
    radiance(dx*(1-f),dy*(1-f)+Math.sin(f*Math.PI)*(j-2)*15,13,'#a760ff')
   }
- }else if(path==='storm'&&i===26){
-  stamp(dx,dy-91,2*pulse)
-  for(let j=-1;j<=1;j++)radiance(dx+j*34,dy-98,40,'#ffc03e',.48)
  }else if(path==='eclipse'){
   radiance(dx,dy,93,'#ff6643')
   c.beginPath();c.arc(dx,dy,46*pulse,0,tau);c.fillStyle='#200d38';c.fill()
@@ -457,16 +463,138 @@ function wildFX(i,p,dx,dy,heal,large){
  c.restore()
 }
 
+// Grow a continuous channel to the impact point. Branches follow the same
+// channel as it advances, so the leading edge never jumps between frames.
+function discharge(x,y,tx,ty,progress,phase,hue){
+ const length=Math.hypot(tx-x,ty-y)
+ if(progress<=0||length<1)return
+ const n=Math.max(6,Math.min(24,Math.ceil(length/11)))
+ const core=new Path2D(),forks=new Path2D()
+ const spread=Math.min(11,length*.065)
+ c.save();c.translate(x,y);c.rotate(Math.atan2(ty-y,tx-x))
+ c.lineJoin=c.lineCap='round'
+ core.moveTo(0,0)
+ let prev=0
+ for(let j=1;j<=n;j++){
+  const f=j/n,a=unitInterval(progress*n-j+1)
+  if(!a)break
+  const offset=spread*Math.sin(Math.PI*f)*(.95*Math.sin(j*2.38+phase)+.58*Math.cos(j*j*1.31-phase*.7))
+  const xx=length*(j-1+a)/n
+  core.lineTo(xx,prev+(offset-prev)*a)
+  if(j%4===2&&j<n-1&&a===1){
+   const b=spread*(j%8===2?1:-1)*unitInterval((progress-f)*9)
+   forks.moveTo(xx,offset)
+   forks.lineTo(xx+7,offset+1.2*b)
+   forks.lineTo(xx+13,offset+b)
+   forks.lineTo(xx+19,offset+2.4*b)
+  }
+  prev=offset
+ }
+ c.strokeStyle=hue+'44';c.lineWidth=11;c.stroke(core)
+ c.strokeStyle=hue;c.lineWidth=4.5;c.stroke(core);c.lineWidth=2.4;c.stroke(forks)
+ c.strokeStyle='#fffde8';c.lineWidth=1.7;c.stroke(core);c.lineWidth=.8;c.stroke(forks)
+ radiance(length*progress,prev,23,hue)
+ c.restore()
+}
+function thunderShot(start,end,dy,p,hue){
+ if(p<.12||p>.76)return
+ const charge=unitInterval((p-.12)/.21),flight=unitInterval((p-.33)/.18)
+ const impact=unitInterval((p-.51)/.25)
+ c.save()
+ c.globalAlpha*=1-impact
+ radiance(start,0,32*charge,hue,1-flight*.8)
+ if(flight<1){
+  for(let j=0;j<5;j++){
+   const a=j*2.4+p*9,r=(1-charge)*30+5
+   plume(start+r*Math.cos(a),r*Math.sin(a),a,23*charge,3,hue,8)
+  }
+ }
+ discharge(start,0,end,dy,flight,p*23,hue)
+ if(impact>0){
+  const r=Math.sqrt(impact)
+  radiance(end,dy,63-31*r,hue)
+  for(let j=0;j<9;j++){
+   const a=j*2.4+.32,radius=r*(28+j*4)
+   const x=end+Math.cos(a)*radius,y=dy+Math.sin(a)*radius
+   if(j%3===0)discharge(end,dy,x,y,1,j+p*16,hue)
+   else plume(x,y,a+Math.PI,21,3,hue)
+  }
+ }
+ c.restore()
+}
+// Taper the actual flight curve instead of rotating a flat emblem at its tip.
+function missile(material,hue,travel,start,end,dy,offset){
+ const x=start+(end-start)*travel,y=dy*travel-offset(travel)
+ const tail=Math.min(travel,76/Math.max(1,Math.abs(end-start)))
+ const trail=new Path2D()
+ trail.moveTo(x,y)
+ let angle=0
+ for(let j=1;j<=9;j++){
+  const t=travel-tail*j/9
+  const px=start+(end-start)*t,py=dy*t-offset(t)
+  if(j===1)angle=Math.atan2(y-py,x-px)
+  trail.lineTo(px,py)
+ }
+ c.save();c.lineJoin='round'
+ const grad=c.createLinearGradient(x,y,x-(end-start)*tail,dy*(travel-tail)-offset(travel-tail))
+ grad.addColorStop(0,hue);grad.addColorStop(1,hue+'00')
+ c.strokeStyle=grad;c.lineWidth=5;c.stroke(trail)
+ c.translate(x,y);c.rotate(angle)
+ radiance(0,0,19,hue,.8)
+ if(material==='fire'){
+  for(let j=0;j<6;j++){
+   const flicker=Math.sin(travel*14+j*4)
+   plume(-j*2,j-3,Math.PI+.13*flicker,27+j*4,12-j,hue,12*flicker)
+  }
+  radiance(0,0,12,'#ffea87')
+ }else if(material==='shard'){
+  c.fillStyle=hue;c.beginPath();c.moveTo(13,0);c.lineTo(-11,6);c.lineTo(-5,0);c.lineTo(-13,-5);c.fill()
+  c.fillStyle='#f0ffff';c.beginPath();c.moveTo(13,0);c.lineTo(-5,0);c.lineTo(-13,-5);c.fill()
+  for(let j=0;j<3;j++)plume(-13-j*5,Math.sin(4*j+travel*7)*8,Math.PI,13,4,hue)
+ }else if(material==='sound'){
+  for(let j=0;j<3;j++){
+   c.beginPath();c.arc(-j*12,0,12+j*3,-1,1)
+   c.strokeStyle=j?hue:'#fffce7';c.lineWidth=2.4-j*.5;c.stroke()
+  }
+ }else if(material==='water'){
+  plume(6,0,Math.PI,45,16,hue,3)
+  for(let j=1;j<6;j++)radiance(-j*6,Math.cos(j*7+travel*9)*j*2,7-j*.65,hue)
+ }else if(material==='nut'||material==='stone'){
+  c.rotate(travel*7)
+  const nut=material==='nut'
+  c.fillStyle=nut?'#bd6324':'#797581'
+  c.beginPath();c.ellipse(0,0,7,9,.2,0,Math.PI*2);c.fill()
+  c.fillStyle=nut?'#623616':'#bcb6bb'
+  c.beginPath();c.ellipse(0,-5,8,4,.2,0,Math.PI*2);c.fill()
+  c.fillStyle='#ffdda1';c.fillRect(-4,0,1.6,4)
+ }else{
+  plume(6,0,Math.PI,36,10,hue)
+  for(const d of [-1,1])plume(0,0,Math.PI,29,4,hue,d*13*Math.sin(travel*5))
+ }
+ c.restore()
+}
+
+const shotMaterials={
+ flame:'fire',ember:'fire',ice:'shard',snow:'shard',spike:'shard',fang:'shard',scale:'shard',
+ note:'sound',drop:'water',bubble:'water',ink:'water',nut:'nut',stone:'stone'
+}
+const electricShots=new Set([26,90,100,167,174,184])
 // Basic strikes use the animal's contact point, with small, short-lived trails.
 function basicStrike(u,x,y,p,size,ty,showcase){
  const {style,shot,heavy,path}=forms.attack(u.i)
- const {outline,tint}=wildMarks[signaturesById[u.i].motif]
+ const motif=signaturesById[u.i].motif
+ const tint=u.i===26?'#ffb51c':wildMarks[motif].tint
  const s=showcase?2.2:Math.min(1.35,size/90)
  const end=(u.aim-x)*u.d/s,dy=(ty-y)/s
  const start=Math.min(end*.55,size*.35/s)
  const angle=Math.atan2(dy,end-start)
  const glow=Math.sin(Math.PI*unitInterval((p-.46)/.29))
  c.save();c.translate(x,y);c.scale(u.d*s,s);c.lineCap='round'
+ if(shot&&electricShots.has(u.i)){
+  thunderShot(start,end,dy,p,tint)
+  c.restore()
+  return
+ }
  if(shot&&p>.30&&p<.62){
   const travel=unitInterval((p-.30)/.21)
   const count=path==='fan'?3:1
@@ -477,20 +605,15 @@ function basicStrike(u,x,y,p,size,ty,showcase){
     switch(path){
      case 'lob':return 304*t*(1-t)
      case 'bow':return 144*t*(1-t)
-     case 'drop':return 98*Math.sin(Math.PI*t*t)
+     case 'drop':return 58*Math.sin(Math.PI*t*t)
      case 'skip':return 36*Math.abs(Math.sin(2*Math.PI*t))*(1-.48*t)
      case 'zig':return 21*Math.sin(4*Math.PI*t)
      case 'wave':return 33*Math.sin(2*Math.PI*t)
      default:return 4*h*t*(1-t)
     }
    }
-   const px=start+(end-start)*travel,py=dy*travel-offset(travel)
-   const dir=Math.atan2(dy-(offset(travel+.001)-offset(travel-.001))*500,end-start)
-   plume(px,py,dir+Math.PI,Math.min(68,Math.abs(end-start)*travel),9,tint,h*.3)
-   radiance(px,py,17,tint,.67)
-   c.save();c.translate(px,py)
-   c.rotate(style==='lob'?travel*6.28:dir+(style==='sing'?0:1.57))
-   c.fillStyle=tint;c.strokeStyle='#fffde4';c.lineWidth=1.3;c.fill(outline);c.stroke(outline);c.restore()
+   const material=shotMaterials[motif]||(style==='jet'?'water':style==='sing'?'sound':'wind')
+   missile(material,material==='water'&&motif!=='ink'?'#53cafb':tint,travel,start,end,dy,offset)
   }
  }else if(!shot&&p>.31&&p<.74){
   const f=unitInterval((p-.31)/.2)

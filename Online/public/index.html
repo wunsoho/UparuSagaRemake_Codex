@@ -1773,7 +1773,7 @@ function draw(){
  if(!playing||u.shown==null)u.shown=u.x
  const basic=!u.heal&&(support(u.i)&&kind(u.i)!=='aegis'||u.aim===leftBase||u.aim===rightBase||
    kind(u.i)==='stun'&&u.strikes%3!==0||kind(u.i)==='dash'&&u.strikes>1)
- // Repeat hits retain their skill effects, but alternate the physical strike.
+ // Keep third-hit skill cues when alternating ranged attacks.
  const physical=basic||(!u.heal&&!u.chief&&u.strikes>0&&u.strikes%2===0&&kind(u.i)!=='stun')
  const phase=playing&&u.fxStart!=null?(now-u.fxStart)/motion[u.i].duration:1
  const hit=playing&&u.flash>now?(u.flash-now)/195:0
@@ -1827,7 +1827,7 @@ function draw(){
  if(u.chief&&playing)bossScene(u,x,y-size*.5,phase,ground,true)
  if(phase<1&&u.aim!=null){
   const root=forms.pose(u.i,action,phase)
-  strikes.push({u,x:x+size*u.d*root.dx,y:y-size*(.5+root.lift),phase,size,basic})
+  strikes.push({u,x:x+size*u.d*root.dx,y:y-size*(.5+root.lift),phase,size,basic:basic||(physical&&forms.attack(u.i).shot&&u.strikes%3!==0)})
  }
  }
  if(playing){

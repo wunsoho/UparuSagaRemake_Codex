@@ -120,7 +120,7 @@ for(let i=0;i<names.length;i++){
 const signaturesById=`
 paw.jump.crush snow.slide.chill bamboo.wall.brace note.ripple.tempo ember.orbit.burn paw.cross.rush shield.wall.escort nut.arc.crush leaf.volley.split wool.blanket.guard
 fang.ripple.fear paw.pack.pack feather.dive.crush claw.cross.bleed shell.wall.brace ember.volley.split snow.dive.mark star.rain.split ice.shatter.chill antler.grow.regen
-feather.spiral.gust drop.tide.gust snow.stream.chill soul.orbit.charm horn.shaft.cleanse flame.phoenix.rebirth crown.storm.thunder fang.abyss.devour claw.hunt.bleed leaf.grove.bloom
+feather.spiral.gust drop.tide.gust snow.stream.chill soul.orbit.charm horn.shaft.cleanse flame.phoenix.rebirth spark.storm.thunder fang.abyss.devour claw.hunt.bleed leaf.grove.bloom
 fang.cross.rush nut.volley.split spike.orbit.brace wood.wall.escort stone.tide.skip stone.burrow.crush claw.hunt.mark mist.cloud.weaken fang.hunt.bleed wool.orbit.rest
 horn.jump.crush mud.blanket.brace horn.cross.gust feather.jump.rush hoof.kick.crush note.shout.fear drop.volley.skip sun.shaft.dawn feather.fan.weaken drop.pool.purity
 tongue.lash.pull scale.lash.gust fang.coil.weaken shell.spiral.brace claw.pincer.pull ice.wall.escort note.tide.weaken ink.cloud.blind drop.surge.gust fang.dive.hunt
