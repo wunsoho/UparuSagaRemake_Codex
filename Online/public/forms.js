@@ -33,11 +33,102 @@ const forms=(()=>{
  const ability=typeof module==='undefined'?kind:require('./data').kind
  const clamp=x=>Math.max(0,Math.min(1,x))
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
+ // Basic attacks follow anatomy and equipment, independently of active skills.
+ // Each row corresponds to ten catalogue IDs.
+ const attacks=`
+ spring spit pound sing flick rake bite lob bow puff
+ maul bite stoop hook bash bow flick cast pound horn
+ gust jet cast sweep horn gust spit maul rake horn
+ nibble lob curl bash lob dig rake puff bite puff
+ butt bash butt stoop sling peck spit sing fan gust
+ tongue sling spit curl clamp bash sing jet jet bite
+ lob hook pound staff lance stomp butt spit rush bash
+ kick puff puff lance spring rush cast maul bite jab
+ jet lance sing gust stoop bite spit spit lance butt
+ jet leap lance bash clamp stoop puff spit horn gust
+ gust cast lob sing rake flick pound lob jet lance
+ leap spit rush sweep lob horn bite gust hook lob
+ jet curl cast puff bite sling nibble butt flick lance
+ maul kick curl gust spit lance jab leap lob butt
+ cast gust bash lob jet cast flick sweep maul spit
+ puff horn rake lance stomp puff jet fan sweep tongue
+ bash bite lance flick rake gust lob cast bite clamp
+ leap spit spit stoop cast butt rush gust lob lob
+ jet flick cast sing spit puff nibble horn cast gust
+ lob spring jet gust puff spit maul jet lance horn`.trim().split(/\s+/)
+ const heavyBlows=new Set(['pound','bash','butt','stomp','curl','dig'])
+ const shots=new Set(['spit','sing','flick','lob','bow','puff','cast','horn','gust','jet','sling','lance'])
+ function attack(i){
+  const style=attacks[i]
+  return {style,shot:shots.has(style),heavy:heavyBlows.has(style)}
+ }
+ function basicPose(i,p){
+  const {style,heavy}=attack(i)
+  const rhythm=rigs[i].x-.6
+  const wind=(heavy?.32:.23)+rhythm*.48
+  const load=smooth(p/wind)*(1-smooth((p-wind)/(.47-wind)))
+  const hit=smooth((p-wind)/(.5-wind))*(1-smooth((p-.54)/(heavy?.38:.28)))
+  const follow=smooth((p-.51)/.17)*(1-smooth((p-.68)/.32))
+  const sweep=hit-load*.72,cycle=Math.sin(tau*p)*Math.sin(Math.PI*p)
+  const leap=(a,b)=>Math.sin(Math.PI*clamp((p-a)/(b-a)))
+  const reach=.88+rigs[i].y*.32
+  let nod=0,neck=0,paw=0,stride=0,flap=0,tail=0,spread=0,bend=0
+  let lift=0,turn=0,dx=0,compression=0
+  switch(style){
+   case 'spring': lift=.29*leap(.19,.71);turn=-.32*hit;stride=.16*hit;paw=.12*sweep;compression=.17*(load+follow);break
+   case 'kick': turn=-.37*sweep;stride=.18*hit;paw=.14*load;lift=.13*leap(.29,.65);break
+   case 'pound':lift=.17*load;turn=.38*sweep;paw=.19*load;compression=.2*hit;break
+   case 'stomp':lift=.12*leap(.14,.51);paw=.16*load;compression=.24*hit;nod=.22*hit;break
+   case 'bash':turn=-.16*load;compression=.12*(load+hit);nod=.21*hit;stride=.08*sweep;break
+   case 'butt':nod=.34*load-.24*follow;neck=.08*sweep;turn=.22*load-.19*hit;break
+   case 'curl':turn=tau*smooth(p);compression=.16*load;lift=.16*leap(.17,.72);break
+   case 'dig':compression=.32*load;lift=.18*leap(.34,.74);turn=.4*(load-hit);paw=.12*hit;break
+   case 'rake':paw=.19*load;stride=.16*sweep;turn=.28*sweep;tail=.32*cycle;break
+   case 'maul':compression=.2*load;lift=.16*leap(.3,.61);paw=.12*hit;turn=.25*hit;nod=.2*follow;break
+   case 'hook':turn=-.32*sweep;paw=.18*hit;stride=.15*sweep;lift=.09*hit;break
+   case 'staff':turn=.35*cycle;paw=.17*load;stride=.18*hit;break
+   case 'jab':stride=.15*(sweep-follow*.6);paw=.09*hit;turn=.17*sweep;break
+   case 'bite':nod=.35*sweep;neck=.12*sweep;compression=.09*load;turn=-.17*follow;break
+   case 'nibble':nod=.19*Math.sin(5*Math.PI*p)*leap(.26,.78);neck=.08*hit;lift=.055*hit;break
+   case 'tongue':compression=.16*load;neck=.12*sweep;nod=-.21*load;break
+   case 'clamp':stride=.19*(load-hit);paw=.11*hit;turn=.17*cycle;break
+   case 'fan':spread=.4*load;flap=.51*sweep;turn=.22*cycle;lift=.09*hit;break
+   case 'sweep':tail=.49*sweep;spread=.19*load;turn=.29*cycle;bend=.043*hit;break
+   case 'stoop':lift=.34*leap(0,.53)+.11*follow;flap=.52*(load-hit+follow);turn=.48*sweep;break
+   case 'peck':neck=.1*sweep;nod=.41*sweep;turn=.27*hit;flap=.24*load;break
+   case 'rush':stride=.12*Math.sin(3*tau*p)*hit;compression=.13*load;turn=.13*sweep;tail=.27*cycle;break
+   case 'leap':lift=.23*leap(.15,.73);turn=.4*sweep;tail=.34*cycle;bend=.05*hit;break
+   case 'lob':paw=.18*load;turn=.36*sweep;stride=.13*hit;lift=.09*leap(.14,.6);break
+   case 'bow':stride=.17*load;paw=.1*load;turn=.18*(load-hit);dx=-.095*hit;break
+   case 'gust':lift=.19*leap(.07,.73);flap=.63*(load-hit+.4*follow);turn=.21*sweep;break
+   case 'flick':spread=.28*load;tail=.4*(load-hit);turn=.26*cycle;flap=.38*hit;break
+   case 'jet':bend=.06*sweep;tail=-.33*sweep;turn=-.25*load;dx=-.13*hit;break
+   case 'cast':lift=.13*leap(.05,.88);paw=.12*load;nod=.27*sweep;spread=.2*load;break
+   case 'horn':turn=-.24*load+.13*hit;neck=.09*sweep;paw=.12*load;break
+   case 'puff':compression=.17*load;spread=.24*hit;lift=.08*hit;dx=-.08*hit;break
+   case 'sing':nod=-.33*load;neck=-.09*load;lift=.095*leap(.13,.86);flap=.21*cycle;break
+   case 'spit':neck=.12*sweep;nod=.22*sweep;dx=-.088*hit;compression=.11*load;break
+   case 'sling':turn=.28*cycle;tail=.48*sweep;bend=.055*hit;break
+   case 'lance':turn=.16*sweep;neck=.085*hit;stride=.12*hit;dx=.14*sweep;break
+  }
+  if(!shots.has(style))dx+=.125*sweep-.036*follow
+  tail+=.08*follow;nod+=.055*follow
+  return {nod,neck,paw,stride,flap,tail,spread,bend,lift,turn,dx:dx*reach,compression}
+ }
+ function approach(i,p){
+  const {style,heavy,shot}=attack(i)
+  if(shot)return 0
+  const start=heavy?.32:style==='stoop'?.11:style==='rush'?.35:.235
+  const forward=smooth((p-start)/(.50-start))
+  const retreat=smooth((p-(heavy?.62:.55))/(heavy?.38:.45))
+  return (style==='tongue'?.24:1)*(forward*(1-retreat)-.08*smooth(p/start)*(1-forward))
+ }
  function pose(i,mode,p){
+  if(mode===1)return basicPose(i,p)
   const {type,move}=rigs[i],a=p*tau
   // Heavier species commit earlier. Contact stays aligned with the effect.
   const heavy=type==='t'||move==='slam'||move==='ram'
-  const peak=(mode===1?.21:heavy?.30:.25)+(i*7%11)*.004
+  const peak=(heavy?.30:.25)+(i*7%11)*.004
   const prep=smooth(p/peak)*(1-smooth((p-peak)/(.445-peak)))
   const release=smooth((p-peak)/(.5-peak))*(1-smooth((p-.545)/(heavy?.36:.295)))
   const echo=smooth((p-.55)/.13)*(1-smooth((p-.68)/.32))
@@ -64,7 +155,7 @@ const forms=(()=>{
    dx=-.12*f;turn=-.29*f;nod=-.24*f;tail=.23*f;paw=.09*f;flap=-.29*f
    if(mode===5){turn-=.73*f;lift=.17*Math.sin(Math.PI*p)-.14*f;compression=.44*f}
   }else{
-   const action=mode===1?({w:'peck',f:'snap',h:'kick',s:'lash',b:'jab',t:'ram',l:'ram',v:'swipe',c:'pinch',q:'snap'})[type]:move
+   const action=move
    dx=.084*push;nod=.19*push;neck=.045*push;tail=-.19*push;compression=.085*prep
    switch(action){
     case 'fan':spread=.31*(prep+release);tail=.29*Math.sin(a*1.5)*Math.sin(p*Math.PI);nod=-.28*prep;neck=.09*release;lift=.055*release;break
@@ -209,7 +300,7 @@ const forms=(()=>{
   const index=repeat?Math.round(f*frames)%frames:Math.round(f*(frames-1))
   const tile=frame(i,mode,index,n),s=size*22/16
   c.save()
-  const anchor=mode===5||rigs[i].move==='flip'||rigs[i].move==='roll'?0:.31*(1-clamp(m.lift*6))
+  const anchor=mode===5||mode===1&&attacks[i]==='curl'||rigs[i].move==='flip'||rigs[i].move==='roll'?0:.31*(1-clamp(m.lift*6))
   c.translate(x+d*m.dx*size,y-(.5+m.lift-m.compression*.5)*size)
   // Rotate around the planted foot when grounded, around the torso in flight.
   c.translate(0,anchor*size)
@@ -237,6 +328,6 @@ const forms=(()=>{
   return ()=>cancelAnimationFrame(ticket)
  }
  function clear(){sources.clear();tiles.clear();pixels=0}
- return {rigs,counts,pose,draw,warm,clear}
+ return {attack,approach,rigs,counts,pose,draw,warm,clear}
 })()
 if(typeof module!=='undefined')module.exports=forms

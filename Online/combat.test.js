@@ -401,3 +401,19 @@ test('moon whale ward and regeneration expire after two seconds across a saved s
  assert.equal(target.regen,0)
  assert.equal(target.h,hp+4*Math.ceil(actor.p*.09))
 })
+
+test('basic strikes match all 200 attack ranges and return to stance',()=>{
+ const {names,range}=require('./public/data')
+ const {attack,approach}=require('./public/forms')
+ const families=new Set()
+ names.forEach((name,i)=>{
+  const {shot,style}=attack(i)
+  assert.ok(style,name)
+  families.add(style)
+  assert.equal(shot,range[i]>110,name)
+  assert.ok(Math.abs(approach(i,0))<1e-6,name)
+  assert.ok(Math.abs(approach(i,1))<1e-6,name)
+  assert.equal(approach(i,.5)>0,!shot,name)
+ })
+ assert.equal(families.size,35)
+})

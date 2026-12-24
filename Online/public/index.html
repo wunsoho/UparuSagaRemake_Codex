@@ -1771,12 +1771,16 @@ function draw(){
  for(const u of units){
  const size=u.chief?175:bodySizes[u.i]
  if(!playing||u.shown==null)u.shown=u.x
+ const basic=!u.heal&&(support(u.i)&&kind(u.i)!=='aegis'||u.aim===leftBase||u.aim===rightBase||
+   kind(u.i)==='stun'&&u.strikes%3!==0||kind(u.i)==='dash'&&u.strikes>1)
+ // Repeat hits retain their skill effects, but alternate the physical strike.
+ const physical=basic||(!u.heal&&!u.chief&&u.strikes>0&&u.strikes%2===0&&kind(u.i)!=='stun')
  const phase=playing&&u.fxStart!=null?(now-u.fxStart)/motion[u.i].duration:1
  const hit=playing&&u.flash>now?(u.flash-now)/195:0
  const ground=461+u.row*20
  const {cycle,dust,lift,offset,angle}=pose(u,displayTime,phase,hit)
  let x=u.shown+offset,y=ground-lift
- if(phase<1&&!reduced.matches&&!u.chief&&!ranged(u.i)&&!support(u.i))x+=u.d*strikeTiming(phase)*Math.min(size*.22,Math.abs(u.aim-u.shown)*.34)
+ if(phase<1&&!reduced.matches&&!u.chief&&!ranged(u.i)&&!support(u.i))x+=u.d*(physical?forms.approach(u.i,phase):strikeTiming(phase))*Math.min(size*.22,Math.abs(u.aim-u.shown)*.34)
  if(u.chief&&playing&&!reduced.matches){
   const entry=Math.max(0,1-(displayTime-(u.arrived??-2))/.65)
   y-=84*entry*entry
@@ -1808,9 +1812,7 @@ function draw(){
  }
  if(hit)c.globalAlpha=1-hit*.52
  const moving=playing&&u.velocity>0&&!u.stun
- const basic=!u.heal&&(support(u.i)&&kind(u.i)!=='aegis'||u.aim===leftBase||u.aim===rightBase||
-   kind(u.i)==='stun'&&u.strikes%3!==0||kind(u.i)==='dash'&&u.strikes>1)
- const action=phase<1?(basic?1:2):hit?4:moving?3:0
+ const action=phase<1?(physical?1:2):hit?4:moving?3:0
  const progress=phase<1?phase:hit?1-hit:moving?cycle:beat/13
  forms.draw(u.i,action,progress,x,y,size,u.d,angle)
  if(hit)c.globalAlpha=1

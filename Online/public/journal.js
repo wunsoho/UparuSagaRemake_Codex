@@ -111,12 +111,13 @@ function showcaseHero(i){
  const basic=previewMode===1,legend=rank(i)===5
  const t=reduced.matches?.58:(performance.now()-previewAt)/1000
  const performing=basic||previewMode===2
- const duration=basic?.84:1.46,rest=basic?.69:.86
+ const attack=forms.attack(i)
+ const duration=basic?(attack.heavy?1.09:attack.shot?.89:.76):1.46,rest=basic?.69:.86
  const loop=Math.floor(t/(duration+rest)),elapsed=t-loop*(duration+rest)
  const p=performing?(reduced.matches?.59:Math.min(1,elapsed/duration)):1
  const k=kind(i),shield=!basic&&['guard','thorn','aegis'].includes(k)
  const heal=!basic&&['heal','chorus'].includes(k)
- const close=(basic||k!=='drain')&&!shield&&!heal&&!ranged(i)&&!support(i)
+ const close=basic?!attack.shot:k!=='drain'&&!shield&&!heal&&!ranged(i)&&!support(i)
  const target=performing&&!shield
  const world=[3,4,0,2,5][elementIds[i]]
  scene(world,0,0,1280,720)
@@ -129,7 +130,7 @@ function showcaseHero(i){
  const mode=p<1?previewMode:0
  const progress=mode?p:performing?(elapsed-duration)/rest:t*motion[i].rate/13
  const root=forms.pose(i,mode,progress)
- const travel=f=>base+strikeTiming(f)*(close?383:23)
+ const travel=f=>base+(basic?forms.approach(i,f)*385:strikeTiming(f)*(close?383:23))
  const x=travel(p),y=501-(forms.rigs[i].type==='w'?20:0)
  const floor=(xx,r,h)=>{
   c.save();c.translate(xx,504);c.scale(1,.16)
@@ -141,11 +142,11 @@ function showcaseHero(i){
  floor(x+s*root.dx,153,root.lift)
  if(target){
   const pull=['devour','pull'].includes(signaturesById[i].trait)&&!basic
-  const tx=929+(heal?0:pull?-135*impact:impact*32)
+  const tx=929+(heal?0:pull?-135*impact:impact*(basic&&attack.heavy?60:32))
   if(pull)u.aim=tx
   floor(tx,109,0)
   const hurt=!heal&&reaction>0&&reaction<1
-  forms.draw(heal?0:2,hurt?4:0,hurt?reaction:t*.65,tx,500-impact*13,210,-1)
+  forms.draw(heal?0:2,hurt?4:0,hurt?reaction:t*.65,tx,500-impact*(basic&&attack.style==='hook'?62:13),210,-1)
   if(!heal&&!reduced.matches&&p>=.51&&p<.65&&lastContact!==loop){
    lastContact=loop;soundtrack.play('hit',i)
   }

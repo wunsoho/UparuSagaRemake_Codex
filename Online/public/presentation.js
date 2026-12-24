@@ -149,7 +149,8 @@ function strikeTiming(p){
 }
 function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
  if(p<0||p>=1)return
- const i=u.i,k=basic?(ranged(i)||support(i)?'pierce':'slash'):u.heal?'heal':kind(i)
+ if(basic)return basicStrike(u,x,y,p,size,ty,showcase)
+ const i=u.i,k=u.heal?'heal':kind(i)
  const legendary=!basic&&rank(i)===5
  const hue=basic?elementColors[elementIds[i]]:spellColor(i)
  const scale=showcase?2.12:Math.max(.72,Math.min(1.28,size/92))
@@ -451,6 +452,66 @@ function wildFX(i,p,dx,dy,heal,large){
     case 'storm':x=dx+b*112;y=dy-114+Math.sin(j*16)*16;break
    }
    stamp(x,y,s*(.55+.55*pulse),rot)
+  }
+ }
+ c.restore()
+}
+
+// Basic strikes use the animal's contact point, with small, short-lived trails.
+function basicStrike(u,x,y,p,size,ty,showcase){
+ const {style,shot,heavy}=forms.attack(u.i)
+ const {outline,tint}=wildMarks[signaturesById[u.i].motif]
+ const s=showcase?2.2:Math.min(1.35,size/90)
+ const end=(u.aim-x)*u.d/s,dy=(ty-y)/s
+ const start=Math.min(end*.55,size*.35/s)
+ const angle=Math.atan2(dy,end-start)
+ const glow=Math.sin(Math.PI*unitInterval((p-.46)/.29))
+ c.save();c.translate(x,y);c.scale(u.d*s,s);c.lineCap='round'
+ if(shot&&p>.22&&p<.62){
+  const travel=unitInterval((p-.22)/.29)
+  const arc=({lob:74,cast:41,flick:28,sling:-28,horn:22})[style]||0
+  const count=['gust','puff','sing'].includes(style)?3:1
+  c.globalAlpha*=Math.min(1,(.62-p)*10,travel*6)
+  for(let j=0;j<count;j++){
+   const h=arc+(j-(count-1)/2)*38
+   const px=start+(end-start)*travel,py=dy*travel-4*h*travel*(1-travel)
+   const dir=Math.atan2(dy-4*h*(1-2*travel),end-start)
+   plume(px,py,dir+Math.PI,Math.min(68,Math.abs(end-start)*travel),9,tint,h*.3)
+   radiance(px,py,17,tint,.67)
+   c.save();c.translate(px,py)
+   c.rotate(style==='lob'?travel*6.28:dir+(style==='sing'?0:1.57))
+   c.fillStyle=tint;c.strokeStyle='#fffde4';c.lineWidth=1.3;c.fill(outline);c.stroke(outline);c.restore()
+  }
+ }else if(!shot&&p>.31&&p<.74){
+  const f=unitInterval((p-.31)/.2)
+  c.globalAlpha*=Math.sin(Math.PI*(p-.31)/.43)
+  if(style==='tongue'){
+   const tip=start+(end-start)*f*(1-unitInterval((p-.54)/.2))
+   for(const width of [7,3]){
+    c.beginPath();c.strokeStyle=width===7?'#b53960':'#ffb6bd';c.lineWidth=width
+    c.moveTo(start,0);c.quadraticCurveTo(tip/2,dy*.5+15,tip,dy*f);c.stroke()
+   }
+  }else if(['bite','maul','nibble','clamp'].includes(style)){
+   for(const sign of [-1,1])for(let j=-1;j<=1;j++)
+    plume(end+j*12,dy+sign*(3+32*(1-f)+5*Math.abs(j)),sign*1.57,22,11,'#fff2bd',4)
+  }else if(heavy){
+   for(let j=-3;j<=3;j++)plume(end+j*11*f,dy+28-Math.abs(j)*8*f,1.57+j*.22,28,10,'#ffbd63')
+  }else{
+   c.save();c.translate(end,dy)
+   c.rotate(({kick:-.9,hook:-1.1,sweep:.2,stoop:.95,rake:.67,spring:-.58})[style]??angle)
+   const count=style==='rake'?3:1
+   for(let j=0;j<count;j++){
+    const yy=(j-(count-1)/2)*11
+    plume(-58+76*f,yy-14*Math.sin(f*Math.PI),Math.PI,68*f,10,'#fffac4',-22)
+   }
+   c.restore()
+  }
+ }
+ if(glow>0){
+  radiance(end,dy,heavy?42:26,tint,glow)
+  for(let j=0;j<6;j++){
+   const a=j*1.047+u.i
+   plume(end,dy,a,(heavy?52:31)*glow,4,'#fff3b2')
   }
  }
  c.restore()
