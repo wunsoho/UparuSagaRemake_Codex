@@ -417,3 +417,24 @@ test('basic strikes match all 200 attack ranges and return to stance',()=>{
  })
  assert.equal(families.size,35)
 })
+
+test('all 200 basic attacks have distinct movement even without titles or effects',()=>{
+ const {attack,pose,approach}=require('./public/forms')
+ const {names}=require('./public/data')
+ const titles=new Set(),paths=new Set()
+ names.forEach((name,i)=>{
+  const {title,shot,path}=attack(i)
+  assert.equal(shot,['line','bow','drop','lob','zig','skip','fan','wave'].includes(path),name)
+  assert.ok(title&&!titles.has(title),name)
+  titles.add(title)
+  // Compare body translation, height, compression and rotation at battle resolution.
+  const track=Array.from({length:12},(_,j)=>{
+   const p=j/11
+   const {dx,lift,turn,compression}=pose(i,1,p)
+   return [approach(i,p),dx,lift,turn,compression].map(x=>Math.round(x*50))
+  }).join()
+  assert.ok(!paths.has(track),name)
+  paths.add(track)
+ })
+ assert.equal(paths.size,200)
+})

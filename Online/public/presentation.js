@@ -459,7 +459,7 @@ function wildFX(i,p,dx,dy,heal,large){
 
 // Basic strikes use the animal's contact point, with small, short-lived trails.
 function basicStrike(u,x,y,p,size,ty,showcase){
- const {style,shot,heavy}=forms.attack(u.i)
+ const {style,shot,heavy,path}=forms.attack(u.i)
  const {outline,tint}=wildMarks[signaturesById[u.i].motif]
  const s=showcase?2.2:Math.min(1.35,size/90)
  const end=(u.aim-x)*u.d/s,dy=(ty-y)/s
@@ -467,15 +467,25 @@ function basicStrike(u,x,y,p,size,ty,showcase){
  const angle=Math.atan2(dy,end-start)
  const glow=Math.sin(Math.PI*unitInterval((p-.46)/.29))
  c.save();c.translate(x,y);c.scale(u.d*s,s);c.lineCap='round'
- if(shot&&p>.22&&p<.62){
-  const travel=unitInterval((p-.22)/.29)
-  const arc=({lob:74,cast:41,flick:28,sling:-28,horn:22})[style]||0
-  const count=['gust','puff','sing'].includes(style)?3:1
+ if(shot&&p>.30&&p<.62){
+  const travel=unitInterval((p-.30)/.21)
+  const count=path==='fan'?3:1
   c.globalAlpha*=Math.min(1,(.62-p)*10,travel*6)
   for(let j=0;j<count;j++){
-   const h=arc+(j-(count-1)/2)*38
-   const px=start+(end-start)*travel,py=dy*travel-4*h*travel*(1-travel)
-   const dir=Math.atan2(dy-4*h*(1-2*travel),end-start)
+   const h=(j-(count-1)/2)*43
+   const offset=t=>{
+    switch(path){
+     case 'lob':return 304*t*(1-t)
+     case 'bow':return 144*t*(1-t)
+     case 'drop':return 98*Math.sin(Math.PI*t*t)
+     case 'skip':return 36*Math.abs(Math.sin(2*Math.PI*t))*(1-.48*t)
+     case 'zig':return 21*Math.sin(4*Math.PI*t)
+     case 'wave':return 33*Math.sin(2*Math.PI*t)
+     default:return 4*h*t*(1-t)
+    }
+   }
+   const px=start+(end-start)*travel,py=dy*travel-offset(travel)
+   const dir=Math.atan2(dy-(offset(travel+.001)-offset(travel-.001))*500,end-start)
    plume(px,py,dir+Math.PI,Math.min(68,Math.abs(end-start)*travel),9,tint,h*.3)
    radiance(px,py,17,tint,.67)
    c.save();c.translate(px,py)

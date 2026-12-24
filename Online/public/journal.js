@@ -164,7 +164,7 @@ function showcaseHero(i){
  forms.draw(i,mode,progress,x,y,s)
  if(mode)spellFX(u,x+s*root.dx,y-s*(.45+root.lift),p,s,393,basic,true)
  txt('★'.repeat(rank(i)+1)+'   '+names[i],640,63,34,gold)
- txt(['대기 동작','기본 공격',skill(i)][previewMode],640,117,43)
+ txt(['대기 동작','기본 공격 · '+attack.title,skill(i)][previewMode],640,117,43)
  if(previewMode===2){
   box(190,534,900,54,'#0b253add',27)
   txt(skillInfo(i),640,561,25,'#fff1bd',862)

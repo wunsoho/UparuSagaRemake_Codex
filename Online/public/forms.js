@@ -58,70 +58,350 @@ const forms=(()=>{
  lob spring jet gust puff spit maul jet lance horn`.trim().split(/\s+/)
  const heavyBlows=new Set(['pound','bash','butt','stomp','curl','dig'])
  const shots=new Set(['spit','sing','flick','lob','bow','puff','cast','horn','gust','jet','sling','lance'])
- function attack(i){
-  const style=attacks[i]
-  return {style,shot:shots.has(style),heavy:heavyBlows.has(style)}
+ // One line per creature: title, anticipation, launch, contact, follow-through, path.
+ const scores=`
+두발차기 crouch bound kick tuck hop
+배밀이물방울 belly slide spit skid skip
+대나무내리치기 raise rear crush squat late
+삐약세음표 puff hop sing flutter fan
+꼬리불씨 twist fan sweep prance wave
+앞발엇베기 paw coil slash guard quick
+장난감물기 sniff crouch snap shake feint
+도토리포물선 gather rear throw dip lob
+복면조준 guard draw aim recoil line
+솜털바람 tuck puff blow float fan
+갈기덮치기 rear crouch pounce stomp late
+은빛목덜미 low stalk bite pull quick
+수직발톱 climb soar dive flare dive
+범발올려치기 crouch twist upper guard late
+등딱지밀기 hide brace shoulder plant push
+새싹시위 prance draw jab hop bow
+설산눈발 stalk bound slash skid fan
+밤눈낙성 peek spread bow float drop
+빙판두발찍기 brace raise stomp skid push
+뿔끝이슬 dip rear horn prance bow
+날개칼바람 soar fold gust flare wave
+용오름물살 coil rise jet sink wave
+푸른여의주 rise coil cast float drop
+아홉꼬리채찍 fan twist sweep curl quick
+나선뿔섬광 prance rear pierce recoil line
+불깃비상 fold flare soar flutter fan
+금빛뇌탄 rear coil spit rise zig
+그림자물어뜯기 coil soar bite drag dive
+백광교차발톱 stalk twist slash bound feint
+높은가지치기 stretch dip horn sway drop
+앞니두번 peek hop nibble scurry quick
+솔방울튕기기 fan tuck throw bound skip
+가시굴렁쇠 hide tuck roll squat roll
+납작꼬리밀기 twist belly bash sweep push
+조약돌수제비 float twist toss sink skip
+땅굴솟기 sniff hide upper squat late
+땅긁어할퀴기 low dig rake brace push
+꼬리방귀 peek twist fan scurry fan
+틈새파고들기 stretch slide snap curl quick
+먼지목욕 tuck rollup puff hop wave
+산등성이받기 rear hop ram prance hop
+코밀어올리기 sniff dig scoop skid push
+뒷발차고받기 prance dip butt hop feint
+날개발굽차기 flutter soar kick float dive
+뒷발돌팔매 dip twist kick prance bow
+목뻗어쪼기 stretch coil peck shake push
+부리물총 float dip spit flutter skip
+볏울림 brace flare sing bow wave
+깃부채치기 fold spread fan bow late
+호수날갯짓 float stretch gust glide bow
+혀낚아채기 squat puff spit pull tongue
+꼬리돌튕기기 belly coil whip sway skip
+똬리독액 curl rise spit coil bow
+껍질구르기 stretch hide roll peek wheel
+집게엇물기 guard open clamp scurry feint
+얼음배치기 rise belly slide float quick
+초음파도약 sink bound sing dive wave
+먹물분사 tuck puff jet curl fan
+큰입물결 glide open blow sink bow
+수면기습 sink rise bite twist dive
+잎사귀던지기 hug sway toss hug wave
+주머니어퍼컷 guard squat upper bound hop
+느림보망치 stretch raise pound sway late
+장대후려치기 twist bound sweep guard hop
+하늘뿔창 rise dip pierce rear zig
+앞발진동 raise stomp crush plant late
+외뿔돌파 brace low ram skid push
+하품물폭탄 squat open spit belly lob
+먼지쇄도 dig low rush skid late
+어깨눈사태 sway brace bash dip push
+줄무늬뒤차기 prance twist kick skid quick
+모래숨결 stretch sway blow dip bow
+복실침방울 puff stretch spit shake skip
+엄니튕기기 dig dip scoop recoil line
+영양높이차기 dip soar kick prance hop
+잔상질주 stalk low rush scurry quick
+귓끝파동 peek paw cast stalk wave
+그림자매복 hide stalk pounce pull late
+웃음덧니 shake open bite shake feint
+보초찌르기 stretch guard jab peek quick
+외발물줄기 prance sway jet stretch line
+왕부리투창 bow rear peck recoil bow
+메아리화음 flutter twist sing flare zig
+학날개춤 stretch soar gust bow fan
+저공발톱 glide climb dive skid quick
+늪지턱닫기 belly open clamp drag late
+눈속임침 peek curl spit hide zig
+독니분출 rise fan snap sway line
+꼬리침곡사 open coil whip guard lob
+뿔로뒤집기 hide dip scoop rear late
+지느러미파도 sink spread jet glide wave
+파도넘기 sink soar dive rise hop
+얼음송곳 glide coil pierce sink line
+엄니밀어내기 belly rear shoulder belly push
+쌍집게압착 open twist clamp guard late
+초승달활강 fold climb dive curl feint
+눈보라숨결 stalk puff blow prance fan
+갈기화염 rear open spit brace fan
+꽃망울발사 hop dip horn float lob
+깃빛무지개 flare glide gust soar bow
+천둥깃살 climb spread gust recoil zig
+늑대서리송곳 low paw cast pull line
+등섬바위 hide rear toss brace drop
+달무리노래 float rise sing sink bow
+고양이세수 hug paw rake hop feint
+좁쌀깃털 hop flutter flick peek skip
+벌집손바닥 sniff raise pound pull push
+풀잎부메랑 crouch twist toss prance wave
+금빛방울 fan sink jet rise skip
+꿀침직사 flutter tuck pierce float line
+모래언덕뛰기 peek crouch bound skid hop
+빗방울튕기기 crouch bound spit squat bow
+짧은발돌진 squat scurry rush belly push
+물꼬리치기 low curl sweep slide feint
+볼주머니탄 puff hug throw scurry lob
+나뭇가지살 sniff prance horn skid line
+신사덧니 bow stalk snap guard late
+까치돌풍 hop climb gust fold skip
+반달후려치기 brace paw upper dip push
+눈뭉치퐁당 tuck hop throw squat drop
+말미잘물살 curl glide jet fan zig
+점박이회전 fold hop roll flare flip
+눈꽃잔상 twist fan cast bound fan
+독안개볼 puff squat blow hide wave
+사냥물기 sniff bound bite pull hop
+등가시채찍 brace fan whip belly zig
+잠결한입 curl peek nibble tuck late
+풀숲머리받기 peek low butt scurry quick
+삼색실타래 paw twist flick hop skip
+청빛물창 climb dive pierce rise drop
+긴발톱압박 stretch paw pounce hug push
+언덕옆차기 crouch prance kick tuck feint
+가시풍선 sink puff roll float balloon
+나비꽃바람 glide flutter gust fan wave
+붉은여우불 fan crouch spit twist bow
+맹독한점 squat hop jab slide line
+점박이잽 scurry guard jab bound feint
+벽타고기습 belly climb pounce slide dive
+활공열매 hop spread throw glide drop
+설원뿔받기 dig prance ram sway late
+별실뭉치 paw hug cast hop lob
+제비꼬리바람 soar dive gust glide skip
+어깨막기 guard hug shoulder pull feint
+절굿공이탄 squat raise throw tuck lob
+소용돌이거품 coil sway jet curl bow
+깜빡빛알 tuck flutter cast float zig
+불꼬리부채 crouch twist flick fan fan
+투명물갈퀴 hide hop sweep squat hop
+썰매덮치기 prance slide pounce shake quick
+불티콧김 belly puff spit curl skip
+모래발차기 dig hop kick scurry fan
+흰빛뿔결 bow stretch horn prance wave
+꽃잎발톱 prance bound rake float hop
+정지비행침 climb flutter jab recoil zig
+땅울림 brace rear stomp squat push
+구름뭉게 hug bound puff float lob
+비늘물화살 rise twist jet dive line
+비단날개접기 spread flutter fan fold feint
+덤불꼬리베기 stalk fan whip crouch late
+묵직한혀 squat rear snap belly tongue
+경비견저지 guard low shoulder guard quick
+석화이빨 rise twist snap coil feint
+가시직격 hide rear jab tuck fan
+단풍잎선회 bow twist flick prance wave
+밤그림자베기 hide slide slash tuck quick
+검은깃폭풍 fold climb gust dive fan
+용암투석 squat gather throw stomp lob
+번개뜀탄 crouch bound cast skid zig
+등불미끼 float open snap sink late
+큰턱들기 brace open clamp rear push
+안개도약 fan glide bound curl feint
+얼음구슬 hide puff spit squat drop
+삼중화탄 low shake spit rear fan
+비늘날개낙하 coil flare dive sweep dive
+전기볼방출 scurry puff cast hop line
+암흑뿔밀기 stalk brace butt pull push
+발톱질주 paw scurry rush twist feint
+부채깃순풍 spread bow gust flutter bow
+빙산던지기 low raise toss squat drop
+비취절구 hop gather throw guard skip
+산호물꽃 sway rise jet spread fan
+수정날개살 fold soar flick glide zig
+하늘구슬 fan rise cast bow lob
+연잎울림 tuck spread sing float wave
+뇌성짖기 brace bound spit guard zig
+수호숨결 guard rear blow plant line
+달빛갉기 hop twist nibble float hop
+은하뿔비 dip soar horn bow drop
+햇살손짓 stretch paw cast fan fan
+붉은깃회오리 climb fold gust rise wave
+별자리투척 rear twist throw guard zig
+시곗바늘차기 tuck bound kick recoil feint
+구름물줄기 glide dive jet soar drop
+윤회날갯짓 sink flare gust curl lob
+구름방울 float fan puff sway skip
+금빛엽전 squat stretch spit hop zig
+달삼키기 low rear bite stomp late
+천공폭포 coil soar jet bow fan
+혜성꼬리침 scurry bound pierce tuck bow
+녹빛뿔파동 bow rise horn spread fan`.trim().split('\n').map(row=>row.split(' '))
+ // Distance channels are fractions of body size. Joint rotations are radians.
+ const poses={
+  rest:{},
+  aim:{dx:-.09,stride:.18,paw:.1,turn:-.14},
+  bash:{turn:.25,compression:.14,dx:.12,stride:.1},
+  belly:{compression:.24,bend:.04,turn:.09},
+  bite:{neck:.14,nod:.37,dx:.15,turn:.14},
+  blow:{neck:.1,turn:-.18,spread:.22,dx:-.1},
+  bound:{lift:.27,turn:-.21,paw:.14,stride:.09,tail:.32},
+  bow:{turn:.27,nod:.26,tail:-.2,flap:-.35},
+  brace:{dx:-.07,compression:.11,stride:.13,turn:.08},
+  butt:{nod:.38,dx:.17,neck:.09,compression:.07},
+  cast:{lift:.11,turn:.22,stride:.18,paw:.13,spread:.21},
+  clamp:{stride:-.17,paw:.12,dx:.13,turn:.13,nod:.19},
+  climb:{lift:.19,turn:-.38,flap:.47,tail:.27,dx:-.09},
+  coil:{turn:-.24,bend:.052,tail:-.42,neck:-.06,dx:-.09},
+  crouch:{compression:.17,paw:.07,turn:.11,dx:-.08,tail:.24},
+  crush:{compression:.21,turn:.32,dx:.09,nod:.16},
+  curl:{compression:.12,bend:.045,tail:.49,turn:.24,flap:-.35},
+  dig:{turn:.24,stride:-.16,paw:.12,dx:-.09,compression:.09},
+  dip:{nod:.32,turn:.16,neck:-.06,compression:.08},
+  dive:{turn:.48,flap:-.5,tail:-.26,dx:.11,lift:.04,stride:.13},
+  drag:{dx:-.14,turn:-.26,compression:.14,neck:.1},
+  draw:{paw:.15,stride:-.15,dx:-.1,turn:-.2},
+  fan:{spread:.43,tail:.41,flap:.51,turn:-.17,lift:.06},
+  flare:{flap:.63,spread:.32,lift:.14,turn:-.25},
+  flick:{turn:.26,tail:-.45,flap:-.49,paw:.14,dx:.08},
+  float:{lift:.13,turn:-.09,flap:.26,tail:.22,bend:.03},
+  flutter:{lift:.085,turn:.16,flap:-.53,spread:.1},
+  fold:{flap:-.39,spread:-.16,compression:.1,dx:-.06},
+  gather:{dx:-.09,turn:.21,paw:.14,stride:-.09},
+  glide:{lift:.12,turn:.17,spread:.31,flap:.13,tail:-.26,dx:.1},
+  guard:{paw:.16,stride:.08,turn:-.15,dx:-.05},
+  gust:{turn:.34,flap:-.61,spread:.22,lift:.11,dx:.06},
+  hide:{compression:.3,neck:-.11,dx:-.09,spread:-.18},
+  hop:{lift:.14,stride:-.11,turn:-.17,flap:.25},
+  horn:{turn:.21,nod:.22,neck:.12,paw:.07,dx:.06},
+  hug:{paw:.16,stride:-.17,compression:.09,nod:.17},
+  jab:{dx:.16,paw:.12,stride:.19,turn:.18},
+  jet:{dx:-.14,bend:-.057,tail:.36,turn:-.14,neck:.09},
+  kick:{lift:.19,turn:-.41,stride:.2,paw:.13,dx:.17},
+  low:{compression:.13,turn:.16,tail:-.28,dx:-.1,nod:-.18},
+  nibble:{neck:.1,nod:.19,dx:.14,lift:.06,paw:.12},
+  open:{stride:.19,paw:.15,nod:-.36,turn:-.12,flap:.32},
+  paw:{paw:.19,turn:-.22,stride:-.12,tail:.28},
+  peck:{turn:.31,nod:.39,neck:.1,flap:-.26,dx:.08},
+  peek:{turn:-.14,neck:.1,nod:.22,dx:.05},
+  pierce:{neck:.12,turn:.12,dx:.16,flap:-.48,stride:.13,tail:-.27},
+  plant:{compression:.07,stride:.14,nod:.2},
+  pounce:{lift:.12,turn:.31,dx:.14,stride:.16,paw:.11,tail:-.32},
+  pound:{turn:.35,compression:.14,stride:.17,dx:.1},
+  prance:{lift:.09,paw:.16,stride:.13,turn:-.18,tail:.25},
+  puff:{compression:.12,spread:.35,turn:-.19,nod:-.2},
+  pull:{dx:-.11,turn:-.33,neck:.08,paw:.11},
+  raise:{turn:-.32,paw:.2,stride:.12,neck:.09,lift:.05},
+  rake:{turn:.34,stride:.19,dx:.12,tail:-.32},
+  ram:{turn:.22,nod:.29,dx:.18,stride:.14,tail:.18},
+  rear:{turn:-.35,lift:.12,paw:.15,nod:-.1},
+  recoil:{turn:-.22,dx:-.15,lift:.06,stride:-.1},
+  rise:{lift:.21,turn:-.21,tail:-.31,bend:-.04,flap:.42},
+  roll:{lift:.13,compression:.1,dx:.12},
+  rollup:{turn:.39,compression:.14,lift:.09},
+  rush:{dx:.19,turn:.15,tail:.33,stride:.14},
+  scoop:{turn:-.21,nod:-.29,neck:.11,dx:.16,paw:.12},
+  scurry:{dx:.06,stride:-.14,lift:.034,tail:-.25},
+  shake:{nod:-.31,turn:.12,tail:.34,flap:.28},
+  shoulder:{turn:.18,compression:.09,dx:.18,paw:.1},
+  sing:{nod:-.34,neck:.12,lift:.13,flap:.32,turn:-.15},
+  sink:{compression:.12,bend:.05,tail:-.3,turn:.23,dx:-.06},
+  skid:{turn:-.24,stride:.17,compression:.12,dx:.07},
+  slash:{turn:.21,stride:.19,paw:.17,tail:.4,dx:.16},
+  slide:{dx:.17,compression:.2,turn:-.12,tail:.26},
+  snap:{neck:.14,nod:.23,turn:.16,dx:.12,lift:.05},
+  sniff:{neck:.09,nod:.31,dx:.06},
+  soar:{lift:.32,turn:-.13,flap:.58,tail:.26,spread:.19},
+  spit:{neck:.13,nod:.28,dx:-.07,turn:.08},
+  spread:{flap:.44,spread:.4,tail:-.27,turn:-.09},
+  squat:{compression:.21,stride:.09,dx:-.04},
+  stalk:{dx:.08,compression:.14,paw:.09,tail:.37},
+  stomp:{compression:.18,nod:.24,dx:.13,stride:.13},
+  stretch:{neck:.13,turn:-.19,nod:-.12,lift:.055},
+  sway:{turn:-.18,tail:.27,bend:-.04,dx:-.06},
+  sweep:{turn:.28,tail:-.53,flap:-.37,dx:.1,bend:.04,stride:.13},
+  throw:{turn:.36,stride:.17,dx:.07,paw:.06},
+  toss:{turn:-.24,paw:.17,stride:.15,lift:.1},
+  tuck:{compression:.13,stride:-.11,nod:.23,flap:-.26,dx:-.06},
+  twist:{turn:-.3,tail:.45,flap:.35,stride:-.08,dx:-.09},
+  upper:{turn:-.32,paw:.21,stride:.13,lift:.15,dx:.18},
+  whip:{tail:-.54,bend:-.06,turn:.23,dx:.07}
  }
+ const channels=['nod','neck','paw','stride','flap','tail','spread','bend','lift','turn','dx','compression']
+ const profiles=scores.map(([title,a,b,c,d,path],i)=>{
+  const style=attacks[i],shot=shots.has(style),heavy=heavyBlows.has(style)
+  const keys=[poses.rest,poses[a],poses[b],poses[c],poses[d],poses.rest]
+  const times=shot?[0,.12,.225,.36,.63,1]:[0,heavy?.21:.15,path==='quick'?.29:.34,.5,heavy?.72:.65,1]
+  return {title,style,shot,heavy,path,keys,times,contact:c}
+ })
+ function attack(i){return profiles[i]}
  function basicPose(i,p){
-  const {style,heavy}=attack(i)
-  const rhythm=rigs[i].x-.6
-  const wind=(heavy?.32:.23)+rhythm*.48
-  const load=smooth(p/wind)*(1-smooth((p-wind)/(.47-wind)))
-  const hit=smooth((p-wind)/(.5-wind))*(1-smooth((p-.54)/(heavy?.38:.28)))
-  const follow=smooth((p-.51)/.17)*(1-smooth((p-.68)/.32))
-  const sweep=hit-load*.72,cycle=Math.sin(tau*p)*Math.sin(Math.PI*p)
-  const leap=(a,b)=>Math.sin(Math.PI*clamp((p-a)/(b-a)))
-  const reach=.88+rigs[i].y*.32
-  let nod=0,neck=0,paw=0,stride=0,flap=0,tail=0,spread=0,bend=0
-  let lift=0,turn=0,dx=0,compression=0
-  switch(style){
-   case 'spring': lift=.29*leap(.19,.71);turn=-.32*hit;stride=.16*hit;paw=.12*sweep;compression=.17*(load+follow);break
-   case 'kick': turn=-.37*sweep;stride=.18*hit;paw=.14*load;lift=.13*leap(.29,.65);break
-   case 'pound':lift=.17*load;turn=.38*sweep;paw=.19*load;compression=.2*hit;break
-   case 'stomp':lift=.12*leap(.14,.51);paw=.16*load;compression=.24*hit;nod=.22*hit;break
-   case 'bash':turn=-.16*load;compression=.12*(load+hit);nod=.21*hit;stride=.08*sweep;break
-   case 'butt':nod=.34*load-.24*follow;neck=.08*sweep;turn=.22*load-.19*hit;break
-   case 'curl':turn=tau*smooth(p);compression=.16*load;lift=.16*leap(.17,.72);break
-   case 'dig':compression=.32*load;lift=.18*leap(.34,.74);turn=.4*(load-hit);paw=.12*hit;break
-   case 'rake':paw=.19*load;stride=.16*sweep;turn=.28*sweep;tail=.32*cycle;break
-   case 'maul':compression=.2*load;lift=.16*leap(.3,.61);paw=.12*hit;turn=.25*hit;nod=.2*follow;break
-   case 'hook':turn=-.32*sweep;paw=.18*hit;stride=.15*sweep;lift=.09*hit;break
-   case 'staff':turn=.35*cycle;paw=.17*load;stride=.18*hit;break
-   case 'jab':stride=.15*(sweep-follow*.6);paw=.09*hit;turn=.17*sweep;break
-   case 'bite':nod=.35*sweep;neck=.12*sweep;compression=.09*load;turn=-.17*follow;break
-   case 'nibble':nod=.19*Math.sin(5*Math.PI*p)*leap(.26,.78);neck=.08*hit;lift=.055*hit;break
-   case 'tongue':compression=.16*load;neck=.12*sweep;nod=-.21*load;break
-   case 'clamp':stride=.19*(load-hit);paw=.11*hit;turn=.17*cycle;break
-   case 'fan':spread=.4*load;flap=.51*sweep;turn=.22*cycle;lift=.09*hit;break
-   case 'sweep':tail=.49*sweep;spread=.19*load;turn=.29*cycle;bend=.043*hit;break
-   case 'stoop':lift=.34*leap(0,.53)+.11*follow;flap=.52*(load-hit+follow);turn=.48*sweep;break
-   case 'peck':neck=.1*sweep;nod=.41*sweep;turn=.27*hit;flap=.24*load;break
-   case 'rush':stride=.12*Math.sin(3*tau*p)*hit;compression=.13*load;turn=.13*sweep;tail=.27*cycle;break
-   case 'leap':lift=.23*leap(.15,.73);turn=.4*sweep;tail=.34*cycle;bend=.05*hit;break
-   case 'lob':paw=.18*load;turn=.36*sweep;stride=.13*hit;lift=.09*leap(.14,.6);break
-   case 'bow':stride=.17*load;paw=.1*load;turn=.18*(load-hit);dx=-.095*hit;break
-   case 'gust':lift=.19*leap(.07,.73);flap=.63*(load-hit+.4*follow);turn=.21*sweep;break
-   case 'flick':spread=.28*load;tail=.4*(load-hit);turn=.26*cycle;flap=.38*hit;break
-   case 'jet':bend=.06*sweep;tail=-.33*sweep;turn=-.25*load;dx=-.13*hit;break
-   case 'cast':lift=.13*leap(.05,.88);paw=.12*load;nod=.27*sweep;spread=.2*load;break
-   case 'horn':turn=-.24*load+.13*hit;neck=.09*sweep;paw=.12*load;break
-   case 'puff':compression=.17*load;spread=.24*hit;lift=.08*hit;dx=-.08*hit;break
-   case 'sing':nod=-.33*load;neck=-.09*load;lift=.095*leap(.13,.86);flap=.21*cycle;break
-   case 'spit':neck=.12*sweep;nod=.22*sweep;dx=-.088*hit;compression=.11*load;break
-   case 'sling':turn=.28*cycle;tail=.48*sweep;bend=.055*hit;break
-   case 'lance':turn=.16*sweep;neck=.085*hit;stride=.12*hit;dx=.14*sweep;break
+  const {keys,times,path,contact}=attack(i)
+  let k=0
+  while(k<4&&p>times[k+1])k++
+  const t=smooth((p-times[k])/(times[k+1]-times[k]))
+  const m={}
+  for(const key of channels)m[key]=(keys[k][key]||0)*(1-t)+(keys[k+1][key]||0)*t
+  const beat=Math.sin(Math.PI*clamp((p-.34)/.36))
+  if(path==='roll')m.turn+=tau*smooth((p-.14)/.58)
+  if(path==='wheel'){
+   m.turn+=tau*smooth((p-.27)/.68)
+   m.lift*=.24
   }
-  if(!shots.has(style))dx+=.125*sweep-.036*follow
-  tail+=.08*follow;nod+=.055*follow
-  return {nod,neck,paw,stride,flap,tail,spread,bend,lift,turn,dx:dx*reach,compression}
+  if(path==='flip'){
+   m.turn-=tau*smooth((p-.21)/.51)
+   m.lift+=.16*beat
+   m.flap+=.44*beat
+  }
+  if(path==='balloon'){
+   m.turn+=.37*Math.sin(tau*p)*beat
+   m.compression-=.22*beat
+   m.lift+=.08*beat
+  }
+  if(contact==='nibble')m.nod+=.21*beat*Math.sin(10*Math.PI*p)
+  if(contact==='rush')m.stride+=.1*beat*Math.sin(8*Math.PI*p)
+  if(contact==='sing')m.neck+=.04*beat*Math.sin(12*Math.PI*p)
+  return m
+ }
+ const steps={
+  // Start, retreat, return duration, reach, wind-up distance.
+  quick:[.13,.54,.32,1,.04],late:[.33,.64,.36,.97,.09],
+  push:[.21,.72,.28,1,.05],hop:[.15,.56,.44,1,.07],
+  dive:[.28,.53,.47,1,.12],feint:[.31,.55,.37,1,.1],
+  wheel:[.29,.68,.32,.98,.02],flip:[.18,.54,.46,1,.06],balloon:[.24,.58,.42,.94,.09],
+  roll:[.14,.62,.38,1,.04],tongue:[.32,.54,.23,.24,.04]
  }
  function approach(i,p){
-  const {style,heavy,shot}=attack(i)
+  const {path,shot}=attack(i)
   if(shot)return 0
-  const start=heavy?.32:style==='stoop'?.11:style==='rush'?.35:.235
-  const forward=smooth((p-start)/(.50-start))
-  const retreat=smooth((p-(heavy?.62:.55))/(heavy?.38:.45))
-  return (style==='tongue'?.24:1)*(forward*(1-retreat)-.08*smooth(p/start)*(1-forward))
+  const [start,back,duration,reach,wind]=steps[path]
+  const f=clamp((p-start)/(.5-start))
+  const forward=path==='dive'?f*f:path==='roll'?f:smooth(f)
+  const fake=path==='feint'?.25*Math.sin(Math.PI*clamp(p/start))**2:0
+  return fake+reach*forward*(1-smooth((p-back)/duration))-wind*smooth(p/start)*(1-forward)
  }
  function pose(i,mode,p){
   if(mode===1)return basicPose(i,p)
