@@ -1,3 +1,4 @@
+// 공지·설정과 시각 효과를 담당한다. 여기서 그리는 재화와 공격 효과는 서버 잔액이나 피해량을 변경하지 않는다.
 const preferences=document.querySelector('#preferences')
 const bulletin=document.querySelector('#bulletin')
 const gear=document.querySelector('#gear')
@@ -98,6 +99,7 @@ function flyFunds(gems,amount){
   motion.onfinish=motion.oncancel=()=>tag.remove()
  }
 }
+// 이전 저장 기록과 새 잔액을 비교해 늘어난 재화만 보유량 표시창으로 날린다.
 function rewardChanges(prev){
  if(!prev)return
  const gold=save.g-prev.g,gems=save.diamonds-prev.diamonds
@@ -115,6 +117,7 @@ function rewardChanges(prev){
 // Local effect coordinates: origin at the attacker, positive X toward impact.
 // Cache soft lights instead of applying a blur filter to every particle.
 const spellLights=new Map()
+// 색상별 빛 번짐을 작은 캔버스에 한 번 그린 뒤 위치·크기·밝기만 바꿔 재사용한다.
 function radiance(x,y,r,hue,opacity=1){
  if(r<=0||opacity<=0)return
  let light=spellLights.get(hue)
@@ -147,6 +150,7 @@ function strikeTiming(p){
  const wind=ease(p/.245),launch=ease((p-.245)/.255)
  return -.09*wind*(1-launch)+launch*(1-ease((p-.57)/.43))
 }
+// 도감과 전투가 공유하는 연출 진입점. p는 진행률(0~1), ty는 목표 높이, showcase는 도감 확대 여부다.
 function spellFX(u,x,y,p,size,ty,basic=false,showcase=false){
  if(p<0||p>=1)return
  if(basic)return basicStrike(u,x,y,p,size,ty,showcase)
@@ -362,6 +366,7 @@ mark('honey coin bubble clock','M10 0A10 10 0 1 0 -10 0A10 10 0 1 0 10 0M-6 -2Q-
 mark('silk vine','M-9 7Q-12 -3 0 -2Q8 -1 7 -10Q13 1 0 2Q-8 1 -9 7','#8ade77')
 mark('maple','M0 11L-1 5L-10 3L-7 0L-10 -6L-3 -3L0 -11L3 -3L10 -6L7 0L10 3L1 5Z','#ff794a')
 mark('butterfly','M0 2Q-13 -17 -10 -2L-6 2Q-11 12 0 4Q11 12 6 2L10 -2Q13 -17 0 2','#fb91ff')
+// 동물별 스킬에 문양과 궤적을 더한다. 황룡은 적중 후 지면 방전만 그리고 문양 단계는 건너뛴다.
 function wildFX(i,p,dx,dy,heal,large){
  const {motif,path}=signaturesById[i]
  if(i===26){
@@ -465,6 +470,7 @@ function wildFX(i,p,dx,dy,heal,large){
 
 // Grow a continuous channel to the impact point. Branches follow the same
 // channel as it advances, so the leading edge never jumps between frames.
+// 시작점부터 진행률만큼 번개 줄기를 그린다. 줄기에서 갈라진 가지와 중심선을 겹쳐 명암을 만든다.
 function discharge(x,y,tx,ty,progress,phase,hue){
  const length=Math.hypot(tx-x,ty-y)
  if(progress<=0||length<1)return
@@ -496,6 +502,7 @@ function discharge(x,y,tx,ty,progress,phase,hue){
  radiance(length*progress,prev,23,hue)
  c.restore()
 }
+// 일반 전격 공격의 충전 → 발사 → 적중 순서다. 적중 시점 0.51은 index.html의 타격음과 맞춘다.
 function thunderShot(start,end,dy,p,hue){
  if(p<.12||p>.76)return
  const charge=unitInterval((p-.12)/.21),flight=unitInterval((p-.33)/.18)
@@ -523,6 +530,7 @@ function thunderShot(start,end,dy,p,hue){
  c.restore()
 }
 // Taper the actual flight curve instead of rotating a flat emblem at its tip.
+// 투사체가 지나온 곡선을 따라 잔상을 그린 뒤 머리 부분에 불꽃·얼음·물살 등 소재별 모양을 그린다.
 function missile(material,hue,travel,start,end,dy,offset){
  const x=start+(end-start)*travel,y=dy*travel-offset(travel)
  const tail=Math.min(travel,76/Math.max(1,Math.abs(end-start)))
@@ -580,6 +588,7 @@ const shotMaterials={
 }
 const electricShots=new Set([26,90,100,167,174,184])
 // Basic strikes use the animal's contact point, with small, short-lived trails.
+// 일반 공격은 forms.attack의 유형과 경로를 읽는다. 원거리는 투사체, 근접은 물기·할퀴기 등의 접촉 효과를 그린다.
 function basicStrike(u,x,y,p,size,ty,showcase){
  const {style,shot,heavy,path}=forms.attack(u.i)
  const motif=signaturesById[u.i].motif

@@ -1,3 +1,4 @@
+// 로컬 서버의 계정 처리와 저장 기록을 확인한다.
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const {DatabaseSync}=require('node:sqlite')

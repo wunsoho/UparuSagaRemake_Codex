@@ -1,3 +1,5 @@
+> **게임 코드 읽기** · [한국어 기능별 안내서](Online/CODE_GUIDE.md)에서 화면, 전투, 저장, 보상을 담당하는 파일과 함수를 찾을 수 있습니다.
+
 > **PC·모바일 무료 배포**는 [Vercel과 Neon 연결 안내](DEPLOY_FREE.md)를 따라 저장소 루트에서 진행하세요.
 
 > **최신 플레이 버전**은 [Online](Online/) 폴더에 있습니다. [Codex 개발 및 실행 안내](CODEX_HANDOFF.md)를 먼저 확인하세요.

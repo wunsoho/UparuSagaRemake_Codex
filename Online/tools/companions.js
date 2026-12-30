@@ -1,3 +1,4 @@
+// 추가 캐릭터 원화 4장을 게임용 이미지 한 장으로 합치는 도구다. 입력 순서가 public/data.js의 ID 순서와 맞아야 한다.
 // Usage: node tools/companions.js <four 6x4 RGBA sheets in ID order>
 // Source cells are packed into the 12x8 grid read by animal().
 const sharp=require('sharp')
