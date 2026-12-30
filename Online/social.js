@@ -1,3 +1,4 @@
+// 프로필과 친구 관계를 관리한다. 공개 친구 코드와 로그인용 세션 키는 별개다.
 const {randomBytes}=require('node:crypto')
 const {accountLevel}=require('./public/data')
 const schema=`
@@ -21,6 +22,7 @@ async function social(query,id,save,action,input='',hero,target){
  }
  if(['invite','accept','remove'].includes(action)){
   const other=input.trim().toUpperCase()
+  // 어느 쪽에서 친구를 신청하든 같은 두 코드를 같은 순서로 저장해 한 관계를 한 행으로 관리한다.
   const [lo,hi]=[other,me.code].sort()
   if(!/^[0-9A-F]{10}$/.test(other)||other===me.code)message='다른 원정대원의 친구 코드를 확인하세요.'
   else if(action==='invite'){
@@ -41,6 +43,7 @@ async function social(query,id,save,action,input='',hero,target){
  }).filter(Boolean)
  return {me,message,friends}
 }
+// 아래 두 함수가 SQLite와 PostgreSQL의 쿼리 문법과 저장 형식 차이를 흡수한다.
 function sqlite(db){
  return (sql,...args)=>{
   const stmt=db.prepare(sql.replace('PLAYER_SAVE','b.data').replace('PLAYER_TABLE','players'))

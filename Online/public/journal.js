@@ -1,3 +1,4 @@
+// 우편·전투 보고서와 도감 시연을 담당한다. 전투 결과 원본은 서버 expedition.js에서 만든다.
 const journal=document.createElement('dialog')
 journal.id='journal'
 document.body.append(journal)
@@ -15,6 +16,7 @@ function journalPage(mode,title){
  entry('button','닫기',header).onclick=()=>journal.close()
  if(!journal.open)journal.showModal()
 }
+// 유효한 우편 목록을 보여 주고 수령할 우편 ID만 서버로 보낸다.
 function inboxPage(){
  journalPage('mail','원정대 우편함')
  if(!clock.mail?.length)entry('p','도착한 편지가 없어요.')
@@ -35,6 +37,7 @@ function inboxPage(){
  }
 }
 const starLine=n=>'★'.repeat(n)+'☆'.repeat(3-n)
+// 서버가 정렬한 통계와 MVP를 표시한다. 받은 피해량의 가중치는 expedition.js의 score에서 바꾼다.
 function battleReport(){
  const r=payout.report
  journalPage('stats',code(stage)+'  전투 기록')
@@ -93,6 +96,7 @@ function constellation(items){
 const motionLabels=['대기','공격','스킬']
 let previewMode=0,previewAt=0,theater=false
 let lastContact=-1
+// 시연 탭을 선택할 때 시작 시간을 초기화해 새 동작의 첫 장면부터 재생한다.
 function previewSelect(j){
  lastContact=-1
  theater=true;previewMode=j;previewAt=performance.now()
@@ -106,6 +110,7 @@ function previewHero(i){
   click(x,181,110,46,()=>previewSelect(j))
  })
 }
+// 실전과 같은 자세와 효과를 가상 표적에 시연한다. 실제 전투에 유닛을 추가하거나 보상을 지급하지 않는다.
 function showcaseHero(i){
  buttons=[]
  const basic=previewMode===1,legend=rank(i)===5

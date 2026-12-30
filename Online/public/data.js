@@ -1,3 +1,5 @@
+// 도감 ID i는 여러 배열을 연결하는 공통 번호다. names[i], cost[i], hp[i], power[i]는 같은 캐릭터다.
+// 저장된 덱과 조각도 이 번호를 쓰므로 정렬은 sortedIds로 하고 기존 배열 순서는 유지한다.
 const names=['토리','포포','바오','삐유','루비'],roles=['근접','원거리','방어','치유','돌격'],maps=['새잎 숲','벚꽃 계곡','산호 해변','단풍 언덕','눈꽃 산맥','달빛 동굴'],cost=[2,4,5,3,4],hp=[105,78,340,85,145],power=[23,26,16,19,39],range=[64,230,70,165,68],baseSpeed=[
  114,82,54,93,131,116,79,106,103,84,
  91,124,128,109,42,102,119,88,61,113,
@@ -12,6 +14,7 @@ const names=['토리','포포','바오','삐유','루비'],roles=['근접','원�
  96,112,40,73
 ].map(v=>84+Math.round((v-36)*20/110)),ink='#304d39',teal='#087969',red='#bf4267',gold='#ffdf86'
 
+// 전장 좌표와 스테이지 표시 규칙. 내부 번호 0은 1-1, 12는 1-13, 13은 2-1이다.
 const leftBase=70,rightBase=1210,laneLength=rightBase-leftBase
 const code=n=>Math.floor(n/13)+1+'-'+(n%13+1), mode=n=>isElimination(n)?'섬멸전':'파괴전', total=n=>8+Math.floor(n/13)+n%3, reward=n=>80+5*n
 
@@ -20,6 +23,7 @@ names.push(...'생쥐 다람쥐 고슴도치 비버 수달 두더지 오소리 �
 names.push(...'코끼리 코뿔소 하마 들소 야크 얼룩말 낙타 알파카 멧돼지 영양 치타 스라소니 흑표범 하이에나 미어캣 홍학 큰부리새 앵무새 두루미 매 악어 카멜레온 코브라 전갈 장수풍뎅이 가오리 범고래 일각고래 바다코끼리 랍스터 월광박쥐 설랑 화염사자 꽃사슴 무지개새'.split(' '))
 const grades=['1성','2성','3성','4성','5성','6성'],colors=['#deefff','#80efa4','#69d7ff','#db9aff','#ff9b80','#ffce60']
 names.push('뇌조','서리늑대','세계거북','달고래')
+// 추가 캐릭터의 이름·스킬·효과는 이미지 시트 순서와 맞춘다. forms.js의 동작도 같은 ID를 쓴다.
 // Append-only IDs. Each row follows the 12 columns of the companion atlas.
 const newFriends=`
 치즈냥:냥발연타:double 참새:낟알탄:pierce 꿀곰:벌꿀보호:guard 풀토끼:풀잎약:heal 금붕어:금빛물결:wave 꿀벌:꿀침:poison 사막여우:모래도약:dash 청개구리:빗방울송:heal 코기:짧은돌진:dash 도롱뇽:점액방패:guard 햄스터:씨앗폭탄:blast 노루:이슬치유:heal
@@ -38,16 +42,20 @@ newFriends.forEach(([name,,effect],j)=>{
  const pace=[98,100,87,99,93,98,101,95,102,90,103,96][j%12]
  baseSpeed.push(Math.max(84,pace-Math.floor(j/24)-(effect==='guard'?2:0)))
 })
+// 기본 속도에 공통 보정을 적용한다. rank는 화면의 별 개수보다 1 작은 값이다.
 const speed=baseSpeed.map(value=>Math.round(value*.8))
 const rank=i=>i>=firstNew?[24,44,62,76,88].filter(n=>i-firstNew>=n).length:i>=100?5:i>=94?4:i>=80?3:i>=65?2:i>=50?1:i>=30?0:i<5?0:i<10?1:i<13?2:i<16?3:i<23?4:5
+// finals는 월드 순서대로 지정한 최종 보스 ID다. boss가 -1이면 보스가 없고 모든 보스전은 섬멸전이다.
 const finals=[10,14,94,97,27,100]
 const finalStage=n=>n%13===12
 const isElimination=n=>n%2===1||boss(n)>=0
 const boss=n=>n<0||n>=78?-1:finalStage(n)?finals[Math.floor(n/13)]:(n+1)%5===0?14+(n+1)/5:-1
+// 경험치 아이템별 지급량과 다음 레벨 요구량. unlock은 덱의 각 칸이 열리는 계정 레벨이다.
 const food=[100,300,800],fruit=['새싹','열매','별사탕']
 const need=lv=>100+lv*20
 const unlock=[1,1,1,1,2,4,6,8]
 const canOpenShop=page=>['title','map','deck'].includes(page)
+// 계정 경험치 100마다 한 레벨 오른다. 파괴전 마나 상한은 30에서 시작해 레벨당 1씩 늘며 최대 50이다.
 const accountLevel=s=>1+Math.floor((s.accountXP??0)/100)
 const manaCap=s=>Math.min(50,30+(accountLevel(s)-1))
 const capacity=s=>unlock.filter(n=>accountLevel(s)>=n).length
@@ -73,6 +81,7 @@ const abilities=`도약킥:dash 빙판질주:ice 대나무방벽:guard 봄날의
 달빛흡수:drain 눈보라:ice 화염갈기:fire 꽃의가호:chorus 오색섬광:bolt
 천둥사슬:bolt 영구동토:ice 세계수결계:aegis 달빛고래송:chorus`.split(/\s+/).map(x=>x.split(':'))
 abilities.push(...newFriends.map(([,name,effect])=>[name,effect]))
+// skill은 표시용 기술 이름, kind는 전투에서 분기할 효과 코드다. 이름에 따라 속성도 달라질 수 있다.
 const skill=i=>abilities[i][0],kind=i=>abilities[i][1]
 const elements=['불','물','자연','빛','어둠'],favored=[2,0,1,4,3]
 const elementIds=names.map((n,i)=>{
@@ -84,10 +93,12 @@ const elementIds=names.map((n,i)=>{
  if(/숲|대지|꽃|나무|풀|사슴|거북|청록|잎|연꽃|비취/.test(n)||['thorn','aegis'].includes(kind(i)))return 2
  return [2,0,3,4,2,1][i%6]
 })
+// 공격자 i와 방어자 j의 속성을 비교한다. 서로 유리한 빛과 어둠은 첫 조건이 먼저 적용된다.
 function affinity(i,j){
  const a=elementIds[i],b=elementIds[j]
  return favored[a]===b?1.2:favored[b]===a?.9:1
 }
+// 각 쌍은 필요한 도감 수집 수와 지급할 다이아다. 실제 수령 여부는 서버 economy.collect가 검사한다.
 const collectionGoals=[[10,20],[30,30],[50,50],[100,75],[150,100],[200,125]]
 const ticketPrice=100
 const sortedIds=names.map((_,i)=>i).sort((a,b)=>rank(a)-rank(b)||a-b)
@@ -115,6 +126,7 @@ for(let i=0;i<names.length;i++){
 
  range[i]=support(i)?210:ranged(i)?225:78
 }
+// 각 항목은 문양.연출경로.전투특성 순서다. 앞 두 값은 presentation.js, 마지막 값은 combat.js에서 사용한다.
 // Each entry pairs an animal motif with its delivery and combat trait.
 // Rows follow the same catalogue order as abilities (10 per line).
 const signaturesById=`
@@ -149,6 +161,7 @@ const traits={
  weaken:'공격력 2초 약화',pull:'적을 끌어당김',blind:'공격 지연 및 둔화',hunt:'빈사인 적에게 추가 피해',freeze:'3타마다 동결',
  root:'공격 시 아군 재생',time:'세 번째 타격에 주변도 정지',deluge:'주변 적도 밀어냄',rest:'3타마다 체력 회복'
 }
+// 치유 특성별 대상 선정 기준과 부가 효과 코드다. 효과 설명과 실제 처리를 변경할 때 함께 확인한다.
 // Target rule, benefit, optional secondary benefit. Chorus still heals its group.
 const remedies={
  tempo:['weak','haste'],guard:['weak','ward'],regen:['front','regen'],cleanse:['weak','cleanse','ward'],
@@ -169,6 +182,7 @@ function skillInfo(i){
  return (kind(i)==='chorus'?'범위 회복 · ':'회복 · ')+focus+' 아군 '+perks.map(k=>labels[k]).join(' + ')
 }
 
+// lv는 0부터 시작한다. 캐릭터 레벨에 따른 기본 수치와 아래 별 등급별 배율은 별도로 계산한다.
 const stats=(i,lv)=>({attack:Math.floor(power[i]*(10+lv)/10),health:Math.floor(hp[i]*(10+lv)/10)})
 
 const strength=r=>[1,1.12,1.25,1.4,1.6,2][r]

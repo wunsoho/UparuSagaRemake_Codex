@@ -1,3 +1,4 @@
+// 월드별 음악과 효과음을 브라우저에서 합성한다. 음악과 효과음은 별도로 음량을 조절한다.
 // Six original eight-bar loops. Scale degrees, bass roots and tempo are world-specific.
 const soundtrack=(()=>{
  const scores=[
@@ -28,6 +29,7 @@ const soundtrack=(()=>{
   gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
   osc.connect(gain).connect(bus);osc.start(at);osc.stop(at+duration)
  }
+ // 다음 음을 재생 시각보다 먼저 예약해 화면을 그리는 속도가 달라져도 박자를 유지한다.
  function schedule(){
   if(!ctx||ctx.state!=='running'||document.hidden||!settings.music)return
   const s=scores[world],beat=30/s.bpm
@@ -46,6 +48,7 @@ const soundtrack=(()=>{
    step=(step+1)%64;next+=beat
   }
  }
+ // 브라우저의 자동 재생 제한에 맞춰 사용자 입력 후 오디오를 처음 생성하거나 재개한다.
  function unlock(){
   if(document.hidden)return
   try{
@@ -62,6 +65,7 @@ const soundtrack=(()=>{
    else schedule()
   }catch{} // Audio may be unavailable in embedded browsers.
  }
+ // 여러 캐릭터가 동시에 타격할 때 소리가 겹치지 않도록 타격음 사이에 최소 간격을 둔다.
  function play(name,id=0){
   if(!ctx||!settings.fx||document.hidden)return
   const t=ctx.currentTime

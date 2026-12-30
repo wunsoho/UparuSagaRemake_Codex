@@ -1,3 +1,4 @@
+// 홈 화면에서 열어도 항상 서버로 접속한다. 페이지 요청 자체가 실패하면 재연결 안내만 보여 준다.
 // Gameplay and player data always require a live server.
 self.addEventListener('fetch',event=>{
  const request=event.request

@@ -1,3 +1,4 @@
+// 소환과 보상을 검증한다. 난수 입력을 지정해 드물게 나오는 결과도 반복 검사할 수 있다.
 const assert=require('node:assert/strict')
 const {grade,buy,init,victory,calendar}=require('./economy')
 const {rank,stats}=require('./public/data')

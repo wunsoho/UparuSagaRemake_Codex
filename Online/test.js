@@ -1,3 +1,4 @@
+// 78개 스테이지를 순서대로 진행해 다음 스테이지 해금과 저장 복원 등을 확인한다.
 const engine=require('./engine'),assert=require('node:assert')
 const {isElimination}=require('./public/data')
 let save={open:0,lv:[0,0,0,0,0],out:4,g:0},run=engine(save),t=0

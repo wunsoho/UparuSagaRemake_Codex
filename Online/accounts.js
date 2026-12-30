@@ -1,3 +1,4 @@
+// 로컬 SQLite용 가입·로그인·세션 관리. Vercel용 인증 로직은 api/play.js의 auth에 있다.
 const crypto=require('node:crypto')
 const scrypt=require('node:util').promisify(crypto.scrypt)
 const random=()=>crypto.randomBytes(32).toString('hex')
@@ -10,11 +11,13 @@ module.exports=function accounts(db,sessions){
   digest TEXT PRIMARY KEY,name TEXT,expires INTEGER);`)
  const limits=new Map()
  let busy=0
+ // 요청의 세션 키를 해시로 조회해 로그인 계정과 게임 저장 기록을 연결한다.
  function lookup(req){
   const key=req.headers['x-session']
   if(!key||!/^[0-9a-f]{64}$/.test(key))return
   return db.prepare('SELECT accounts.name,player FROM logins JOIN accounts USING(name) WHERE digest=? AND expires>?').get(digest(key),Date.now())
  }
+ // 반복 시도 제한은 비밀번호 검증처럼 비용이 큰 작업보다 먼저 확인한다.
  function limited(key,max){
   const now=Date.now()
   let entry=limits.get(key)

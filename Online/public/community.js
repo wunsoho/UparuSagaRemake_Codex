@@ -1,3 +1,4 @@
+// 프로필·친구·도감 보상·속성 안내 창을 만든다. 친구 관계는 서버 social.js에서 확인한다.
 // Login and session credentials are never included in the public profile.
 const hub=document.getElementById('hub'),content=document.getElementById('hubContent')
 let partner=null,communityBusy=false,bookBusy=false
@@ -25,6 +26,7 @@ function showHub(title,mode){
  if(!hub.open)hub.showModal()
  hub.scrollTop=0
 }
+// 프로필 변경과 친구 요청을 서버로 보내고 응답으로 받은 공개 정보만 화면에 표시한다.
 async function community(action='list',input='',hero=-1){
  if(communityBusy)return
  showHub(page==='deck'?'보스전 지원':'프로필 · 친구','social')
@@ -94,6 +96,7 @@ async function community(action='list',input='',hero=-1){
  }finally{communityBusy=false}
 }
 function hasPrize(){return collectionGoals.some(([n])=>save.owned.length>=n&&!save.collection.includes(n))}
+// 도감 보상과 교환권 관련 명령은 index.html의 send를 통해 서버 economy.collect로 전달한다.
 function bookAction(a,v){
  if(bookBusy||!connected||queue.length)return
  bookBusy=true;send(a,v)
@@ -182,6 +185,7 @@ function updateBook(a,before){
  }else if(hub.open&&hub.dataset.mode==='book')book()
 }
 
+// 속성 안내에 쓰는 이름과 상성 관계는 전투와 같은 data.js에서 읽는다.
 function elementGuide(){
  showHub('속성 설명','elements')
  section('p','내 캐릭터가 공격할 때의 피해 변화예요.')

@@ -1,5 +1,7 @@
+// 미션 목록과 표시 조건을 브라우저와 서버에서 함께 사용한다. 실제 지급은 상위 폴더 missions.js에서 한다.
 // Shared definitions. Only the server advances counters and pays rewards.
 const missionBoard=(()=>{
+ // key는 진행 사건, target은 목표 횟수, reward와 amount는 보상 종류와 수량이다. 목록 위치가 저장된 미션 ID다.
  const task=(key,label,icon,target,reward,amount)=>({key,label,icon,target,reward,amount})
  const daily=[
   task('summons','전투·소환소에서 소환','magic',3,'ticket',1),
@@ -32,6 +34,7 @@ const missionBoard=(()=>{
   task(key,label,icon,goal,'gem',({3:[10,30,100],4:[5,15,40,100],6:[5,10,15,25,50,100]})[levels.length][i])))
  const lists=[daily,weekly,achievements]
  const stores=['daily','weekly','achievements']
+ // 탭 번호에 맞는 진행 기록과 미션 정의를 합쳐 달성·수령·수령 가능 상태를 계산한다.
  function rows(s,tab){
   const state=s[stores[tab]]
   if(!state)return []

@@ -1,3 +1,4 @@
+// 로컬 실행용 HTTP 서버. SQLite 파일에 저장하며 운영 서버(api/play.js)와 게임 규칙을 공유한다.
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),engine=require('./engine')
 const {DatabaseSync}=require('node:sqlite')
 const db=new DatabaseSync(process.env.DB_PATH||'players.sqlite')
@@ -12,6 +13,7 @@ http.createServer(async(req,res)=>{
  let url
  try{url=new URL(req.url,'http://game')}catch{res.writeHead(400);return res.end()}
  const p=url.pathname
+ // 브라우저가 요청한 정적 파일 중 허용된 경로만 public에서 읽는다. 새 파일을 추가하면 이 목록도 확인한다.
  if(req.method==='GET'&&/^\/(dispatch\.webp|Jua\.woff2|Jua-OFL\.txt|index\.html|storybook\.css|presentation\.js|sound\.js|journal\.js|missions\.js|manifest\.webmanifest|sw\.js|community\.js|forms\.js|combat\.js|data\.js|(?:icon-)?\d+\.png)?$/.test(p)){
   const file='public'+(p==='/'?'/index.html':p)
   if(fs.existsSync(file)){
@@ -32,6 +34,7 @@ http.createServer(async(req,res)=>{
  if(account)id=account.player
  const act=url.searchParams.get('a')||''
  if(!account&&!engine.guestAllowed(act)){res.writeHead(403);return res.end('{}')}
+ // 최근 플레이어의 엔진을 메모리에 유지한다. 캐시에 없으면 SQLite에서 마지막 상태를 꺼내 복원한다.
  let s=sessions.get(id)
  if(!s){
   let raw=id&&db.prepare('SELECT data FROM players WHERE id=?').get(id)?.data
@@ -58,6 +61,7 @@ http.createServer(async(req,res)=>{
    if(!ally)return res.end(JSON.stringify({...raw,username:account.name,notice:'친구 지원을 다시 선택해 주세요.'}))
   }catch{res.writeHead(500);return res.end('{}')}
  }
+ // 운영 서버와 달리 같은 엔진을 재사용하므로 내부 시계로 요청 간 시간을 계산할 수 있다.
  const result=s.run(act,v,undefined,ally)
  // Persist commands and rewards immediately. Checkpoint passive combat twice a second.
  const checkpoint=result.page!=='fight'||url.searchParams.get('a')||!s.saved||s.last-s.saved>=500||s.bonus!==result.bonus

@@ -1,7 +1,9 @@
+// 캐릭터 그림을 움직이는 코드다. 실제 이동·공격 판정은 combat.js에서, 빛과 투사체는 presentation.js에서 처리한다.
 // Species, neck pivot in hundredths of sprite width/height, dominant action.
 // One entry per catalogue ID. q quadruped, b biped, h hopper, w wings,
 // f swimmer, s serpentine, t shell, c claws, l long neck, v fan tail.
 const forms=(()=>{
+ // 체형 한 글자, 목 회전축의 가로·세로 위치 각 두 자리, 대표 동작 순서다. 위치는 그림 크기의 백분율이다.
  const rigs=`
  h6145kick w5949peck b5550slam w5953sing v6147snap b5850swipe q6050snap b5847jab b5549aim h5846sing
  q6348roar q6743pounce w6648dive b5748jab t6452hide b5746swipe q6649pounce w5850chant b5750slam l6542rear
@@ -59,6 +61,7 @@ const forms=(()=>{
  const heavyBlows=new Set(['pound','bash','butt','stomp','curl','dig'])
  const shots=new Set(['spit','sing','flick','lob','bow','puff','cast','horn','gust','jet','sling','lance'])
  // One line per creature: title, anticipation, launch, contact, follow-through, path.
+ // 한 줄이 한 캐릭터다. 일반 공격 이름 다음에 준비·발진·타격·복귀 자세 네 개와 이동 또는 투사체 경로를 적는다.
  const scores=`
 두발차기 crouch bound kick tuck hop
 배밀이물방울 belly slide spit skid skip
@@ -261,6 +264,7 @@ const forms=(()=>{
 혜성꼬리침 scurry bound pierce tuck bow
 녹빛뿔파동 bow rise horn spread fan`.trim().split('\n').map(row=>row.split(' '))
  // Distance channels are fractions of body size. Joint rotations are radians.
+ // 아래 자세 이름은 여러 캐릭터가 공유한다. dx는 전후 이동, lift는 높이, turn은 회전각, compression은 몸이 눌리는 정도다.
  const poses={
   rest:{},
   aim:{dx:-.09,stride:.18,paw:.1,turn:-.14},
@@ -351,6 +355,7 @@ const forms=(()=>{
   whip:{tail:-.54,bend:-.06,turn:.23,dx:.07}
  }
  const channels=['nod','neck','paw','stride','flap','tail','spread','bend','lift','turn','dx','compression']
+ // 동작 앞뒤에 기본 자세를 붙인다. times는 전체 모션을 0~1로 보았을 때 각 자세에 도달하는 시점이다.
  const profiles=scores.map(([title,a,b,c,d,path],i)=>{
   const style=attacks[i],shot=shots.has(style),heavy=heavyBlows.has(style)
   const keys=[poses.rest,poses[a],poses[b],poses[c],poses[d],poses.rest]
@@ -358,6 +363,7 @@ const forms=(()=>{
   return {title,style,shot,heavy,path,keys,times,contact:c}
  })
  function attack(i){return profiles[i]}
+ // 현재 시점 p를 둘러싼 두 자세를 부드럽게 섞는다. 회전·연타처럼 자세만으로 부족한 움직임은 아래에서 더한다.
  function basicPose(i,p){
   const {keys,times,path,contact}=attack(i)
   let k=0
@@ -394,6 +400,7 @@ const forms=(()=>{
   wheel:[.29,.68,.32,.98,.02],flip:[.18,.54,.46,1,.06],balloon:[.24,.58,.42,.94,.09],
   roll:[.14,.62,.38,1,.04],tongue:[.32,.54,.23,.24,.04]
  }
+ // 근접 공격의 접근과 복귀 비율이다. 원거리 공격은 제자리에 있고 투사체만 움직인다.
  function approach(i,p){
   const {path,shot}=attack(i)
   if(shot)return 0
@@ -403,6 +410,7 @@ const forms=(()=>{
   const fake=path==='feint'?.25*Math.sin(Math.PI*clamp(p/start))**2:0
   return fake+reach*forward*(1-smooth((p-back)/duration))-wind*smooth(p/start)*(1-forward)
  }
+ // mode는 0 대기, 1 일반 공격, 2 스킬, 3 이동, 4 피격, 5 쓰러짐이다. 도감은 앞의 세 종류만 보여 준다.
  function pose(i,mode,p){
   if(mode===1)return basicPose(i,p)
   const {type,move}=rigs[i],a=p*tau
@@ -511,6 +519,7 @@ const forms=(()=>{
   }
   return sources.get(key)
  }
+ // 같은 캐릭터·동작·프레임·해상도는 한 번 변형한 그림을 재사용한다. 도감과 전투는 필요한 해상도가 다르다.
  function frame(i,mode,index,n){
   const key=((i*6+mode)*64+index)*1000+n
   if(tiles.has(key)){
@@ -570,6 +579,7 @@ const forms=(()=>{
   tiles.set(key,tile)
   return tile
  }
+ // 관절 변형을 마친 그림에 전체 이동과 회전을 적용한다. d로 방향을 바꿔 양 진영이 같은 그림을 쓰게 한다.
  function draw(i,mode,t,x,y,size,d=1,angle=0){
   if(reduced.matches){mode=0;t=0}
   const n=resolution(size)
@@ -593,6 +603,7 @@ const forms=(()=>{
  }
  function resolution(size){return size>190?288:size>135?144:96}
  // Prepare one pose per animation frame during travel. Skipping is immediate.
+ // 전투에 들어가기 전에 덱의 이동과 스킬 그림을 한 프레임에 한 장씩 준비해 첫 사용 시 부하를 줄인다.
  function warm(deck){
   if(reduced.matches)return ()=>{}
   const ids=[...new Set(deck)]

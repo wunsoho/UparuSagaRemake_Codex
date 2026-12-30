@@ -1,3 +1,4 @@
+// 전투 규칙과 캐릭터 동작을 검사한다. tick은 화면을 띄우지 않고 전투를 20ms씩 진행한다.
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const engine=require('./engine')

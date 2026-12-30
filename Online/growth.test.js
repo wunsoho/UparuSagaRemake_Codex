@@ -1,3 +1,4 @@
+// 성장·미션과 계정 진행 기록을 검증한다. 실제 계정 대신 테스트용 저장 상태를 사용한다.
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const engine=require('./engine')

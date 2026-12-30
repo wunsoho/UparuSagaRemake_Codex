@@ -1,3 +1,5 @@
+// 운영 서버 진입점. 루트 vercel.json이 브라우저의 /play 요청을 이 함수로 보낸다.
+// 게임 규칙은 Online/engine.js에 두고 여기서는 사용자 확인과 PostgreSQL 저장을 맡는다.
 // Stateless Vercel endpoint. Only the database holds durable player state.
 const {Pool}=require('pg')
 const crypto=require('node:crypto')
@@ -7,6 +9,7 @@ const network=require('../Online/social')
 const random=()=>crypto.randomBytes(32).toString('hex')
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex')
 let pool,initialized
+// 같은 Vercel 인스턴스에서 연결 풀과 테이블 준비 작업을 재사용한다. 초기화 실패 시 다음 요청에서 재시도한다.
 async function database(){
  const connectionString=process.env.DATABASE_URL||process.env.POSTGRES_URL
  if(!connectionString)throw Error('Database not connected')
@@ -21,6 +24,7 @@ async function database(){
  await initialized
  return pool
 }
+// 한 요청에 필요한 읽기와 쓰기를 같은 DB 연결에서 처리한다. 예외가 나면 변경을 되돌린다.
 async function transaction(db,fn){
  const client=await db.connect()
  try{
@@ -39,6 +43,7 @@ async function limited(db,key,limit){
  expires=CASE WHEN leaf_limits.expires<$2 THEN EXCLUDED.expires ELSE leaf_limits.expires END RETURNING hits`,[digest(key),Date.now()])
  return rows[0].hits>limit
 }
+// 계정 요청은 게임 명령과 별개다. 가입 시 게스트 기록을 계정으로 옮기고 세션 키의 해시만 DB에 남긴다.
 async function auth(db,req,action,guest,session){
  if(action==='logout'){
   await db.query('DELETE FROM leaf_sessions WHERE digest=$1',[digest(session)])
@@ -84,6 +89,7 @@ module.exports=async function play(req,res){
   const guest=/^[a-f0-9]{64}$/.test(token)?token:''
   const session=req.headers['x-session']||''
   if(params.has('auth'))return reply(...await auth(db,req,params.get('auth'),guest,session))
+  // a는 명령 이름, v는 명령에 따라 달라지는 숫자다. 예를 들어 summon은 캐릭터 ID, deck은 스테이지 번호를 받는다.
   const action=params.get('a')||''
   const value=Number(params.get('v')??NaN)
   const response=await transaction(db,async client=>{
@@ -94,12 +100,14 @@ module.exports=async function play(req,res){
     id=account.player;username=account.name
    }
    if(!username&&!engine.guestAllowed(action))return [403,{error:'로그인이 필요합니다.'}]
+   // 같은 플레이어의 요청이 겹쳐도 두 요청이 같은 잔액을 읽고 각각 쓰지 않도록 저장 행을 잠근다.
    const row=id&&(await client.query('SELECT state,stamp FROM leaf_players WHERE id=$1 FOR UPDATE',[id])).rows[0]
    if(!row&&session)throw Error('Missing player')
    if(!row)id=random()
    const now=Date.now(),state=row?.state||{}
    const socialAction=params.get('social'),target=params.get('friend')||''
    let ally
+   // 지원 영웅은 클라이언트가 보낸 능력치를 쓰지 않고, 친구 코드로 실제 친구 관계와 저장 정보를 조회한다.
    if(socialAction||action==='start'&&target){
     if(!username)return [403,{error:'로그인이 필요합니다.'}]
     const data=await network.social(network.postgres(client),id,state.save,socialAction,decodeURIComponent(req.headers['x-input']||''),value,socialAction?null:target)
@@ -107,12 +115,14 @@ module.exports=async function play(req,res){
     ally=data.friends.find(f=>f.code===target&&f.status==='friend')
     if(!ally)return [200,{...state,username,notice:'친구 지원을 다시 선택해 주세요.'}]
    }
+   // 서버 함수는 요청마다 엔진을 새로 만든다. 이전 저장 시각부터 지난 밀리초를 넘겨 전투를 이어 간다.
    const elapsed=row?Math.max(0,now-Number(row.stamp)):0
    const migrating=!!state.save?.evolved
    const result=engine(state.save||{open:0,g:0,lv:[],out:4},state,!username)(action,value,elapsed,ally)
    if(!row)await client.query('INSERT INTO leaf_players VALUES($1,$2,$3)',[id,result,now])
    else if(migrating||action||state.page==='fight')await client.query('UPDATE leaf_players SET state=$1,stamp=$2 WHERE id=$3',[result,now,id])
    if(!session)res.setHeader('X-Player',id)
+   // 전투 중 조회만 하는 요청은 큰 저장 데이터와 통계를 생략한다. index.html의 sync가 partial 응답을 합친다.
    if(!action&&result.page==='fight'&&req.headers['x-frame']==='1'){
     const {save,clock,payout,region,notice,log,...frame}=result
     frame.cd=Object.fromEntries(save.deck.map(i=>[i,result.cd[i]]))
